@@ -16,7 +16,7 @@ replaced by the bindings created in this repository.
 - 🐍 **Pythonic API**: Easy-to-use interfaces that feel natural in Python
 - ⚡ **Async Ready**: Built on Tokio async runtime for efficient I/O operations
 
-## Installation
+## Installation (Comming Soon)
 
 Install from PyPI:
 
@@ -37,12 +37,7 @@ pip install up-rust-py[all]    # All features
    pip install up-rust-py --no-binary up-rust-py --config-settings="--features=zenoh"
    ```
 
-2. **Install the pre-built complete wheel** (if available for your platform):
-   ```bash
-   pip install up-rust-py-complete  # Includes all transports
-   ```
-
-3. **Use a Docker image** with pre-built binaries (coming soon)
+2. **Use a Docker image** with pre-built binaries (coming soon)
 
 Or using uv:
 
@@ -180,7 +175,7 @@ Requirements:
 
 ```bash
 # Clone the repository
-git clone https://github.com/sachinkum0009/up-rust-py.git
+git clone https://github.com/eclipse-uprotocol/up-rust-py.git
 cd up-rust-py
 
 # Build in development mode
@@ -222,14 +217,6 @@ up-rust-py bridges Python and Rust using [PyO3](https://pyo3.rs/):
 - **Python API**: Pythonic interfaces with full type hints
 
 Each async operation maintains its own Tokio runtime for thread-safe execution across the Python/Rust boundary.
-
-## Contributing
-
-Contributions are welcome! Please see the [contribution guidelines](CONTRIBUTING.md) for details.
-
-## License
-
-This project is licensed under the Apache License 2.0 - see the [LICENSE](LICENSE) file for details.
 
 ## Links
 
