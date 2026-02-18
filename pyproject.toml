@@ -33,11 +33,11 @@ dynamic = ["version"]
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/sachinkum0009/up-rust-py"
-Documentation = "https://github.com/sachinkum0009/up-rust-py#readme"
-Repository = "https://github.com/sachinkum0009/up-rust-py"
-Issues = "https://github.com/sachinkum0009/up-rust-py/issues"
-Changelog = "https://github.com/sachinkum0009/up-rust-py/releases"
+Homepage = "https://github.com/eclipse-uprotocol/up-rust-py"
+Documentation = "https://github.com/eclipse-uprotocol/up-rust-py#readme"
+Repository = "https://github.com/eclipse-uprotocol/up-rust-py"
+Issues = "https://github.com/eclipse-uprotocol/up-rust-py/issues"
+Changelog = "https://github.com/eclipse-uprotocol/up-rust-py/releases"
 
 [project.optional-dependencies]
 # Transport implementations
