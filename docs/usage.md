@@ -295,5 +295,5 @@ Use the correct types for parameters:
 ## Next Steps
 
 - Check the [API Reference](api.md) for detailed API documentation
-- See the [examples](https://github.com/sachinkum0009/up-rust-py/tree/main/examples) directory for more examples
+- See the [examples](https://github.com/eclipse-uprotocol/up-rust-py/tree/main/examples) directory for more examples
 - Read about [uProtocol](https://github.com/eclipse-uprotocol) to understand the underlying concepts

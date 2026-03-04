@@ -65,7 +65,7 @@ up-rust-py supports modular installation through build-time features:
 **Development Installation** (includes all features):
 
 ```bash
-git clone https://github.com/sachinkum0009/up-rust-py.git
+git clone https://github.com/eclipse-uprotocol/up-rust-py.git
 cd up-rust-py
 pip install maturin
 maturin develop --features all-transports
@@ -223,7 +223,7 @@ Each async operation maintains its own Tokio runtime for thread-safe execution a
 - [Eclipse uProtocol Specification](https://github.com/eclipse-uprotocol/up-spec)
 - [up-rust (Rust Implementation)](https://github.com/eclipse-uprotocol/up-rust)
 - [PyO3 Documentation](https://pyo3.rs/)
-- [Issue Tracker](https://github.com/sachinkum0009/up-rust-py/issues)
+- [Issue Tracker](https://github.com/eclipse-uprotocol/up-rust-py/issues)
 
 ## Acknowledgments
 

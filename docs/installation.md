@@ -54,7 +54,7 @@ If you want to contribute to the project or build from source:
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/sachinkum0009/up-rust-py.git
+   git clone https://github.com/eclipse-uprotocol/up-rust-py.git
    cd up-rust-py
    ```
 

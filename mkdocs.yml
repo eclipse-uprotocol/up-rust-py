@@ -1,8 +1,8 @@
 site_name: Up Py Rs
 site_description:  Provides python bindings for up-rust
-site_url: https://sachinkum0009.github.io/up-rust-py/
+site_url: https://eclipse-uprotocol.github.io/up-rust-py/
 site_author: Sachin Kumar
-repo_url: https://github.com/sachinkum0009/up-rust-py
+repo_url: https://github.com/eclipse-uprotocol/up-rust-py
 repo_name: up-rust-py
 
 theme:
