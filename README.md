@@ -47,14 +47,7 @@ up-rust-py supports modular installation through build-time features:
 
 | Feature | Description | Build Command |
 |---------|-------------|---------------|
-| `zenoh` | Zenoh network transport | `pip install --no-binary up-rust-py --config-settings="--features=zenoh"` |
-| `mqtt` | MQTT transport (coming soon) | TBD |
-| `all-transports` | All transport protocols | `--features=all-transports` |
-| `discovery` | Service discovery | Included in base |
-| `subscription` | Subscription management | Included in base |
-| `twin` | Digital twin support | Included in base |
-| `cloudevents` | CloudEvents format | Included in base |
-| `all` | Everything | `--features=all` |
+| `zenoh` | Zenoh network transport | `pip install --no-binary up-rust-py"` |
 
 **Development Installation** (includes all features):
 
@@ -71,71 +64,10 @@ maturin develop --features all-transports
 
 For in-process communication without network overhead:
 
-```python
-from up_rust_py import StaticUriProvider
-from up_rust_py.local_transport import LocalTransport
-from up_rust_py.communication import SimplePublisher, UPayload
+```bash
+python examples/simple_publish.py
 
-# Setup
-uri_provider = StaticUriProvider("my-vehicle", 0xa34b, 0x01)
-transport = LocalTransport()
-publisher = SimplePublisher(transport, uri_provider)
-
-# Publish a message
-payload = UPayload.from_string("Hello from Python!")
-publisher.publish(0xb4c1, payload)
-```
-
-### Zenoh Publisher (Network Transport)
-
-For distributed communication across network boundaries:
-
-```python
-from up_rust_py import StaticUriProvider
-from up_rust_py.zenoh_transport import UPTransportZenoh
-from up_rust_py.communication import SimplePublisher, UPayload
-
-# Setup Zenoh transport
-uri_provider = StaticUriProvider("publisher", 0x3b1da, 1)
-transport = UPTransportZenoh.builder("publisher").build()
-publisher = SimplePublisher(transport, uri_provider)
-
-# Publish messages
-for i in range(1, 11):
-    payload = UPayload.from_string(f"event {i}")
-    publisher.publish(0x8001, payload)
-```
-
-**Note**: Requires `pip install up-rust-py[zenoh]`
-
-### Simple Notifier
-
-```python
-from up_rust_py import StaticUriProvider
-from up_rust_py.local_transport import LocalTransport
-from up_rust_py.communication import SimpleNotifier, UPayload
-
-def notification_handler(msg):
-    text = msg.extract_string()
-    if text:
-        print(f"Received: {text}")
-
-# Setup
-uri_provider = StaticUriProvider("my-vehicle", 0xa34b, 0x01)
-transport = LocalTransport()
-notifier = SimpleNotifier(transport, uri_provider)
-
-# Register listener
-topic = uri_provider.get_resource_uri(0xd100)
-notifier.start_listening(topic, notification_handler)
-
-# Send notification
-payload = UPayload.from_string("Alert!")
-destination = uri_provider.get_source_uri()
-notifier.notify(0xd100, destination, payload)
-
-# Cleanup
-notifier.stop_listening(topic, notification_handler)
+python examples/simple_notify.py
 ```
 
 ## Components
@@ -163,9 +95,9 @@ Message payload wrapper supporting strings and raw bytes with protobuf format.
 ### Building from Source
 
 Requirements:
-- Python 3.8+
+- Python 3.10+
 - Rust toolchain (for building)
-- uv or pip
+- uv or virtualenv (optional but recommended)
 
 ```bash
 # Clone the repository
