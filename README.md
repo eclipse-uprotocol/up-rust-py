@@ -15,47 +15,26 @@ This repository provides Python bindings for the [Eclipse uProtocol Rust](https:
 Install from PyPI:
 
 ```bash
-# Basic installation (includes LocalTransport and core features)
 pip install up-rust-py
-
-# Build from source with specific transports:
-pip install up-rust-py[zenoh]  # Note: Requires build tools (see below)
-pip install up-rust-py[all]    # All features
 ```
 
 **Important**: The PyPI wheel includes only the base features. For transport protocols like Zenoh, you need to either:
 
-1. **Build from source** (recommended for transport features):
-   ```bash
-   pip install maturin
-   pip install up-rust-py --no-binary up-rust-py --config-settings="--features=zenoh"
-   ```
-
-2. **Use a Docker image** with pre-built binaries (coming soon)
-
-Or using uv:
+1. **Build from source using virtualenv**:
 
 ```bash
-uv add up-rust-py
-# Build with features
-uv pip install up-rust-py --no-binary up-rust-py
+# activate virtualenv
+pip install maturin
+git clone https://github.com/eclipse-uprotocol/up-rust-py.git
+maturin build
 ```
 
-### Optional Dependencies
-
-up-rust-py supports modular installation through build-time features:
-
-| Feature | Description | Build Command |
-|---------|-------------|---------------|
-| `zenoh` | Zenoh network transport | `pip install --no-binary up-rust-py"` |
-
-**Development Installation** (includes all features):
+2. **Build from source using uv**
 
 ```bash
 git clone https://github.com/eclipse-uprotocol/up-rust-py.git
-cd up-rust-py
-pip install maturin
-maturin develop --features all-transports
+uv sync
+uv run maturin build
 ```
 
 ## Quick Start
