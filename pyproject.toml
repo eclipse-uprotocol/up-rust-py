@@ -63,5 +63,8 @@ test = []  # Testing utilities (mockall, test-util features)
 [dependency-groups]
 dev = [
     "maturin>=1.11.5",
+    "mkdocs>=1.6.1",
+    "mkdocs-material>=9.7.5",
+    "mkdocstrings[python]>=1.0.3",
     "pytest==9.0.2",
 ]
