@@ -6,7 +6,7 @@ notifications in uProtocol. It creates a notifier, registers a listener,
 sends a notification to itself, and then cleans up.
 """
 
-from up_rust_py.communication import SimpleNotifier, UPayload
+from up_rust_py.communication import SimpleNotifier, UPayload, RegistrationError
 from up_rust_py import StaticUriProvider
 from up_rust_py.local_transport import LocalTransport
 
@@ -35,17 +35,26 @@ def main():
     topic = uri_provider.get_resource_uri(ORIGIN_RESOURCE_ID)
     
     print("Starting to listen for notifications...")
-    notifier.start_listening(topic, console_printer)
+    try:
+        notifier.start_listening(topic, console_printer)
+    except RegistrationError as e:
+        print(f"Error starting listener: {e}")
     
     payload = UPayload.from_string("Hello from Python!")
     
     destination = uri_provider.get_source_uri()
     print("Sending notification...")
-    notifier.notify(ORIGIN_RESOURCE_ID, destination, payload)
-    
+    try:
+        notifier.notify(ORIGIN_RESOURCE_ID, destination, payload)
+    except RegistrationError as e:
+        print(f"Error sending notification: {e}")
+
     # Stop listening (cleanup)
     print("Stopping listener...")
-    notifier.stop_listening(topic, console_printer)
+    try:
+        notifier.stop_listening(topic, console_printer)
+    except RegistrationError as e:
+        print(f"Error stopping listener: {e}")
     
     print("Done!")
 

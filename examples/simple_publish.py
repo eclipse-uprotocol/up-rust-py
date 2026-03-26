@@ -9,7 +9,7 @@ This example mirrors the functionality of example.rs:
 """
 
 from up_rust_py.communication import SimplePublisher, UPayload
-from up_rust_py.local_transport import LocalTransport
+from up_rust_py.local_transport import LocalTransport, UStatusError
 from up_rust_py import StaticUriProvider
 
 
@@ -31,7 +31,10 @@ def main():
     
     # Register listener
     print("Registering listener...")
-    transport.register_listener(uri_provider, ORIGIN_RESOURCE_ID, console_printer)
+    try:
+        transport.register_listener(uri_provider, ORIGIN_RESOURCE_ID, console_printer)
+    except UStatusError as e:
+        print(f"Error registering listener: {e}")
     
     # Create publisher
     publisher = SimplePublisher(transport, uri_provider)
