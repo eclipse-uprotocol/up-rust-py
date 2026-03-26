@@ -1,4 +1,4 @@
-from . import StaticUriProvider, UMessage
+from . import StaticUriProvider, UMessage, UStatusError
 
 from typing import Callable
 
@@ -40,7 +40,7 @@ class LocalTransport:
                         Will be called when messages arrive.
         
         Raises:
-            Exception: If registration fails.
+            UStatusError: If registration fails.
         
         Example:
             >>> from up_rust_py import UMessage
@@ -65,7 +65,7 @@ class LocalTransport:
             callback: The same Python function that was registered.
         
         Raises:
-            Exception: If unregistration fails or listener not found.
+            UStatusError: If unregistration fails or listener not found.
         
         Note:
             Currently may fail due to listener instance comparison issues.

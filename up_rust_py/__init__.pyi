@@ -1,5 +1,17 @@
 from typing import Optional
 
+class UStatusError(Exception):
+    """
+    Exception raised when a uProtocol operation fails with a UStatus.
+
+    Attributes:
+        code: The symbolic UCode value name (for example, "ALREADY_EXISTS").
+        message: The status message reported by the transport.
+    """
+    code: str
+    message: str
+    ...
+
 class UUri:
     """
     UUri Class

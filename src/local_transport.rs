@@ -9,9 +9,27 @@ use up_rust::{
 };
 
 use protobuf::well_known_types::wrappers::StringValue;
+use pyo3::create_exception;
 use pyo3::exceptions::PyException;
 use pyo3::prelude::*;
 use std::sync::Arc;
+
+create_exception!(up_rust_py, UStatusError, PyException);
+
+fn map_ustatus_error(context: &str, status: up_rust::UStatus) -> PyErr {
+    let code = status.get_code();
+    let code_name = format!("{:?}", code);
+    let status_message = status.get_message();
+    let full_message = format!("{}: {} (code={})", context, status_message, code_name);
+
+    Python::with_gil(|py| {
+        let err = PyErr::new::<UStatusError, _>(full_message);
+        let err_value = err.value(py);
+        let _ = err_value.setattr("code", code_name.clone());
+        let _ = err_value.setattr("message", status_message.clone());
+        err
+    })
+}
 
 /// Internal struct to bridge Python callbacks to Rust UListener trait
 struct PythonListener {
@@ -162,7 +180,7 @@ impl LocalTransport {
     ///                         Will be called when messages arrive.
     ///
     /// Raises:
-    ///     Exception: If registration fails.
+    ///     UStatusError: If registration fails.
     ///
     /// Example:
     ///     >>> def my_handler(msg: UMessage):
@@ -184,7 +202,7 @@ impl LocalTransport {
             self.inner
                 .register_listener(&uri, None, listener)
                 .await
-                .map_err(|e| PyException::new_err(format!("Failed to register listener: {}", e)))
+                .map_err(|e| map_ustatus_error("Failed to register listener", e))
         })
     }
 
@@ -196,7 +214,7 @@ impl LocalTransport {
     ///     callback (callable): The same Python function that was registered.
     ///
     /// Raises:
-    ///     Exception: If unregistration fails or listener not found.
+    ///     UStatusError: If unregistration fails or listener not found.
     ///
     /// Note:
     ///     Currently may fail due to listener instance comparison issues.
@@ -217,7 +235,7 @@ impl LocalTransport {
             self.inner
                 .unregister_listener(&uri, None, listener)
                 .await
-                .map_err(|e| PyException::new_err(format!("Failed to unregister listener: {}", e)))
+                .map_err(|e| map_ustatus_error("Failed to unregister listener", e))
         })
     }
 }
