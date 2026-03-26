@@ -1,7 +1,7 @@
 use up_rust::UPayloadFormat;
 use up_rust::communication::{
     CallOptions, Publisher, SimplePublisher as RustSimplePublisher, UPayload as RustUPayload,
-    SimpleNotifier as RustSimpleNotifier, Notifier
+    SimpleNotifier as RustSimpleNotifier, Notifier, RegistrationError as RustRegistrationError,
 };
 use up_rust::{
     LocalUriProvider, StaticUriProvider as RustStaticUriProvider, UListener,
@@ -9,6 +9,7 @@ use up_rust::{
 };
 
 use protobuf::well_known_types::wrappers::StringValue;
+use pyo3::create_exception;
 use pyo3::exceptions::PyException;
 use pyo3::prelude::*;
 use pyo3::types::PyAny;
@@ -19,6 +20,8 @@ use crate::local_transport::{LocalTransport, StaticUriProvider, UUri};
 
 #[cfg(feature = "zenoh")]
 use crate::zenoh_transport::UPTransportZenoh;
+
+create_exception!(up_rust_py, RegistrationError, PyException);
 
 /// Enum to hold different transport types
 enum TransportType {
@@ -209,6 +212,81 @@ impl UListener for PythonNotificationListener {
     }
 }
 
+fn map_registration_error(context: &str, err: RustRegistrationError) -> PyErr {
+    match err {
+        RustRegistrationError::AlreadyExists => {
+            let full_message = format!("{}: a listener for the given filter criteria already exists", context);
+            Python::with_gil(|py| {
+                let py_err = PyErr::new::<RegistrationError, _>(full_message);
+                let err_value = py_err.value(py);
+                let _ = err_value.setattr("kind", "ALREADY_EXISTS");
+                let _ = err_value.setattr("message", "listener already registered for filters");
+                py_err
+            })
+        }
+        RustRegistrationError::NoSuchListener => {
+            let full_message = format!("{}: no listener registered for given pattern", context);
+            Python::with_gil(|py| {
+                let py_err = PyErr::new::<RegistrationError, _>(full_message);
+                let err_value = py_err.value(py);
+                let _ = err_value.setattr("kind", "NOT_FOUND");
+                let _ = err_value.setattr("message", "no listener registered for given pattern");
+                py_err
+            })
+        }
+        RustRegistrationError::MaxListenersExceeded => {
+            let full_message = format!("{}: maximum number of listeners has been reached", context);
+            Python::with_gil(|py| {
+                let py_err = PyErr::new::<RegistrationError, _>(full_message);
+                let err_value = py_err.value(py);
+                let _ = err_value.setattr("kind", "RESOURCE_EXHAUSTED");
+                let _ = err_value.setattr("message", "maximum number of listeners has been reached");
+                py_err
+            })
+        }
+        RustRegistrationError::PushDeliveryMethodNotSupported => {
+            let full_message = format!(
+                "{}: the underlying transport implementation does not support the push delivery method",
+                context
+            );
+            Python::with_gil(|py| {
+                let py_err = PyErr::new::<RegistrationError, _>(full_message);
+                let err_value = py_err.value(py);
+                let _ = err_value.setattr("kind", "UNIMPLEMENTED");
+                let _ = err_value.setattr(
+                    "message",
+                    "the underlying transport implementation does not support the push delivery method",
+                );
+                py_err
+            })
+        }
+        RustRegistrationError::InvalidFilter(msg) => {
+            let full_message = format!("{}: invalid filter(s): {}", context, msg);
+            Python::with_gil(|py| {
+                let py_err = PyErr::new::<RegistrationError, _>(full_message);
+                let err_value = py_err.value(py);
+                let _ = err_value.setattr("kind", "INVALID_FILTER");
+                let _ = err_value.setattr("message", msg.clone());
+                py_err
+            })
+        }
+        RustRegistrationError::Unknown(status) => {
+            let code = status.get_code();
+            let code_name = format!("{:?}", code);
+            let status_message = status.get_message();
+            let full_message = format!("{}: {} (code={})", context, status_message, code_name);
+            Python::with_gil(|py| {
+                let py_err = PyErr::new::<RegistrationError, _>(full_message);
+                let err_value = py_err.value(py);
+                let _ = err_value.setattr("kind", "UNKNOWN");
+                let _ = err_value.setattr("code", code_name.clone());
+                let _ = err_value.setattr("message", status_message.clone());
+                py_err
+            })
+        }
+    }
+}
+
 /// A Notifier that uses the uProtocol Transport Layer API to send and receive notifications to/from (other) uEntities.
 ///
 /// SimpleNotifier provides an easy-to-use interface for sending notifications
@@ -259,7 +337,7 @@ impl SimpleNotifier {
     ///                         Will be called when notifications arrive.
     ///
     /// Raises:
-    ///     Exception: If listener registration fails.
+    ///     RegistrationError: If listener registration fails.
     ///
     /// Example:
     ///     >>> def notification_handler(msg: UMessage):
@@ -282,21 +360,21 @@ impl SimpleNotifier {
             callback: callback.clone(),
         });
         
-        // Store the listener for later retrieval
+        self.runtime.block_on(async {
+            self.inner
+                .start_listening(&topic.inner, listener.clone())
+                .await
+                .map_err(|e| map_registration_error("Failed to start listening", e))
+        })?;
+
+        // Store the listener only after successful transport registration.
         {
             let mut listeners = self.listeners.lock()
                 .map_err(|e| PyException::new_err(format!("Failed to acquire listener lock: {}", e)))?;
             listeners.insert(topic_key, listener.clone());
         }
 
-        self.runtime.block_on(async {
-            self.inner
-                .start_listening(&topic.inner, listener)
-                .await
-                .map_err(|e| {
-                    PyException::new_err(format!("Failed to start listening: {}", e))
-                })
-        })
+        Ok(())
     }
 
     /// Stop listening for notifications on a specific topic.
@@ -306,7 +384,7 @@ impl SimpleNotifier {
     ///     callback (callable): The same Python function that was registered.
     ///
     /// Raises:
-    ///     Exception: If listener unregistration fails.
+    ///     RegistrationError: If listener unregistration fails.
     ///
     /// Example:
     ///     >>> notifier.stop_listening(topic, notification_handler)
@@ -314,16 +392,16 @@ impl SimpleNotifier {
         &mut self,
         _py: Python,
         topic: &UUri,
-        callback: PyObject,
+        _callback: PyObject,
     ) -> PyResult<()> {
         // Create the same key used during registration
         let topic_key = format!("{:?}", topic.inner);
         
-        // Retrieve the stored listener
+        // Retrieve the stored listener without removing it yet.
         let listener = {
-            let mut listeners = self.listeners.lock()
+            let listeners = self.listeners.lock()
                 .map_err(|e| PyException::new_err(format!("Failed to acquire listener lock: {}", e)))?;
-            listeners.remove(&topic_key)
+            listeners.get(&topic_key).cloned()
                 .ok_or_else(|| PyException::new_err(
                     format!("No listener registered for topic: {}", topic_key)
                 ))?
@@ -333,10 +411,17 @@ impl SimpleNotifier {
             self.inner
                 .stop_listening(&topic.inner, listener)
                 .await
-                .map_err(|e| {
-                    PyException::new_err(format!("Failed to stop listening: {}", e))
-                })
-        })
+                .map_err(|e| map_registration_error("Failed to stop listening", e))
+        })?;
+
+        // Remove listener from local map only after successful transport unregistration.
+        {
+            let mut listeners = self.listeners.lock()
+                .map_err(|e| PyException::new_err(format!("Failed to acquire listener lock: {}", e)))?;
+            listeners.remove(&topic_key);
+        }
+
+        Ok(())
     }
 
     /// Send a notification to a specific destination.

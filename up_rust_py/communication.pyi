@@ -1,5 +1,5 @@
 from typing import Optional, Callable
-from . import StaticUriProvider, UUri, UMessage
+from . import StaticUriProvider, UUri, UMessage, RegistrationError
 from .local_transport import LocalTransport
 from .zenoh_transport import UPTransportZenoh
 
@@ -136,7 +136,7 @@ class SimpleNotifier:
                      Will be called when notifications arrive.
         
         Raises:
-            Exception: If listener registration fails.
+            RegistrationError: If listener registration fails.
         
         Example:
             >>> from up_rust_py import UMessage
@@ -158,7 +158,7 @@ class SimpleNotifier:
             callback: The same Python function that was registered.
         
         Raises:
-            Exception: If listener unregistration fails.
+            RegistrationError: If listener unregistration fails.
         
         Example:
             >>> notifier.stop_listening(topic, notification_handler)

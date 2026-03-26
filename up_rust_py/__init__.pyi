@@ -12,6 +12,20 @@ class UStatusError(Exception):
     message: str
     ...
 
+class RegistrationError(Exception):
+    """
+    Exception raised when listener registration or unregistration fails.
+
+    Attributes:
+        kind: The registration error category.
+        message: Human-readable registration error message.
+        code: Optional symbolic UCode name when available.
+    """
+    kind: str
+    message: str
+    code: str
+    ...
+
 class UUri:
     """
     UUri Class

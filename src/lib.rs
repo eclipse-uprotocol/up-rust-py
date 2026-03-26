@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 use protobuf::well_known_types::wrappers::StringValue;
 
-use communication::{SimplePublisher, SimpleNotifier, UPayload};
+use communication::{RegistrationError, SimplePublisher, SimpleNotifier, UPayload};
 use local_transport::{LocalTransport, StaticUriProvider, UMessage, UStatusError};
 
 #[pymodule]
@@ -26,6 +26,7 @@ fn up_rust_py(py: Python, m: &PyModule) -> PyResult<()> {
     communication_mod.add_class::<SimplePublisher>()?;
     communication_mod.add_class::<SimpleNotifier>()?;
     communication_mod.add_class::<UPayload>()?;
+    communication_mod.add("RegistrationError", py.get_type::<RegistrationError>())?;
     m.add_submodule(communication_mod)?;
 
     // local transport submodule
@@ -38,6 +39,7 @@ fn up_rust_py(py: Python, m: &PyModule) -> PyResult<()> {
     m.add_class::<UMessage>()?;
     m.add_class::<StaticUriProvider>()?;
     m.add("UStatusError", py.get_type::<UStatusError>())?;
+    m.add("RegistrationError", py.get_type::<RegistrationError>())?;
 
     // Conditionally add zenoh transport submodule
     #[cfg(feature = "zenoh")]
