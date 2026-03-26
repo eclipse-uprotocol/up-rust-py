@@ -41,22 +41,10 @@ Changelog = "https://github.com/eclipse-uprotocol/up-rust-py/releases"
 [project.optional-dependencies]
 # Transport implementations
 zenoh = []  # Zenoh network transport (requires up-transport-zenoh-rust)
-mqtt = []   # MQTT transport (future)
-someip = [] # SOME/IP automotive protocol (future)
-
-# Feature extensions
-discovery = []     # Service discovery (udiscovery feature)
-subscription = []  # Advanced subscription management (usubscription feature)
-twin = []          # Digital twin support (utwin feature)
-cloudevents = []   # CloudEvents format support
 
 # Convenience bundles
 all = [
     "up-rust-py[zenoh]",
-    "up-rust-py[discovery]",
-    "up-rust-py[subscription]",
-    "up-rust-py[twin]",
-    "up-rust-py[cloudevents]",
 ]
 test = []  # Testing utilities (mockall, test-util features)
 
