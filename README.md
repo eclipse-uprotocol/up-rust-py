@@ -44,30 +44,20 @@ uv run maturin build
 For in-process communication without network overhead:
 
 ```bash
-python examples/simple_publish.py
+uv run examples/simple_publish.py
 
-python examples/simple_notify.py
+uv run examples/simple_notify.py
 ```
 
-## Components
+## Zenoh Publisher and Subscriber
 
-### LocalTransport
-In-process message transport for testing and local communication without network overhead. Best for single-process applications and testing.
+For zenoh communication
 
-### UPTransportZenoh
-Zenoh-based network transport for distributed communication across network boundaries. Enables pub/sub patterns between different processes, devices, or vehicles. Requires `zenoh` extra.
+```bash
+uv run examples/simple_zenoh_publisher.py
 
-### StaticUriProvider
-Creates and manages uProtocol URIs for identifying entities in the network.
-
-### SimplePublisher
-High-level API for publishing messages to specific resources. Works with any transport (Local or Zenoh).
-
-### SimpleNotifier
-Send and receive notifications between uEntities with listener callbacks.
-
-### UPayload
-Message payload wrapper supporting strings and raw bytes with protobuf format.
+uv run examples/simple_zenoh_subscriber.py
+```
 
 ## Development
 
@@ -84,23 +74,10 @@ git clone https://github.com/eclipse-uprotocol/up-rust-py.git
 cd up-rust-py
 
 # Build in development mode
-uv run maturin develop
+uv run maturin develop --features all
 
 # Run tests
 uv run pytest
-
-# Run examples
-uv run python examples/simple_publish.py
-uv run python examples/simple_notify.py
-
-# Run Zenoh examples (requires zenoh extra)
-uv add up-rust-py --extra zenoh
-
-# Terminal 1: Start subscriber
-uv run python examples/simple_zenoh_subscriber.py
-
-# Terminal 2: Start publisher
-uv run python examples/simple_zenoh_publisher.py
 ```
 
 ### Building Wheels
