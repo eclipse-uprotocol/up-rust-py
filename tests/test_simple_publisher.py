@@ -37,7 +37,7 @@ class TestSimplePublisher:
         uri_provider = StaticUriProvider("my-vehicle", 0xA34B, 0x01)
         transport = LocalTransport()
         publisher = SimplePublisher(transport, uri_provider)
-        
+
         payload = UPayload.from_string("Test message")
         # Should not raise exception
         publisher.publish(0x8001, payload)
@@ -47,7 +47,7 @@ class TestSimplePublisher:
         uri_provider = StaticUriProvider("my-vehicle", 0xA34B, 0x01)
         transport = LocalTransport()
         publisher = SimplePublisher(transport, uri_provider)
-        
+
         payload = UPayload.from_bytes([0x01, 0x02, 0x03, 0x04])
         # Should not raise exception
         publisher.publish(0x8001, payload)
@@ -57,7 +57,7 @@ class TestSimplePublisher:
         uri_provider = StaticUriProvider("my-vehicle", 0xA34B, 0x01)
         transport = LocalTransport()
         publisher = SimplePublisher(transport, uri_provider)
-        
+
         # Should not raise exception
         publisher.publish(0x8001, None)
 
@@ -66,7 +66,7 @@ class TestSimplePublisher:
         uri_provider = StaticUriProvider("my-vehicle", 0xA34B, 0x01)
         transport = LocalTransport()
         publisher = SimplePublisher(transport, uri_provider)
-        
+
         # Publish multiple messages - should not raise exception
         for i in range(5):
             payload = UPayload.from_string(f"Message {i}")
@@ -77,9 +77,9 @@ class TestSimplePublisher:
         uri_provider = StaticUriProvider("my-vehicle", 0xA34B, 0x01)
         transport = LocalTransport()
         publisher = SimplePublisher(transport, uri_provider)
-        
+
         payload = UPayload.from_string("Test")
-        
+
         # Publish to different resource IDs
         for resource_id in [0x8001, 0x8002, 0x8003]:
             publisher.publish(resource_id, payload)
@@ -142,10 +142,10 @@ class TestLocalTransport:
         """Test registering a listener"""
         transport = LocalTransport()
         provider = StaticUriProvider("test-vehicle", 0x1234, 0x01)
-        
+
         def listener(msg):
             pass
-        
+
         # Should not raise exception
         transport.register_listener(provider, 0x8001, listener)
 
@@ -153,10 +153,10 @@ class TestLocalTransport:
         """Test unregistering a listener"""
         transport = LocalTransport()
         provider = StaticUriProvider("test-vehicle", 0x1234, 0x01)
-        
+
         def listener(msg):
             pass
-        
+
         transport.register_listener(provider, 0x8001, listener)
         # Note: unregister may not work due to Arc comparison issues
         # Just test it doesn't crash

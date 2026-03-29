@@ -41,9 +41,9 @@ class TestZenohTransport:
         """Test creating a publisher with Zenoh transport"""
         transport = UPTransportZenoh.builder("test-vehicle").build()
         uri_provider = StaticUriProvider("test-vehicle", 0xa34b, 0x01)
-        
+
         publisher = SimplePublisher(transport, uri_provider)
-        
+
         assert publisher is not None
         assert hasattr(publisher, "publish")
 
@@ -52,10 +52,10 @@ class TestZenohTransport:
         transport = UPTransportZenoh.builder("test-vehicle").build()
         uri_provider = StaticUriProvider("test-vehicle", 0xa34b, 0x01)
         publisher = SimplePublisher(transport, uri_provider)
-        
+
         payload = UPayload.from_string("Test message")
         resource_id = 0x8001
-        
+
         # Should not raise an exception
         publisher.publish(resource_id, payload)
 
@@ -64,10 +64,10 @@ class TestZenohTransport:
         transport = UPTransportZenoh.builder("test-vehicle").build()
         uri_provider = StaticUriProvider("test-vehicle", 0xa34b, 0x01)
         publisher = SimplePublisher(transport, uri_provider)
-        
+
         payload = UPayload.from_bytes([0x48, 0x65, 0x6c, 0x6c, 0x6f])  # "Hello"
         resource_id = 0x8001
-        
+
         # Should not raise an exception
         publisher.publish(resource_id, payload)
 
@@ -76,9 +76,9 @@ class TestZenohTransport:
         transport = UPTransportZenoh.builder("test-vehicle").build()
         uri_provider = StaticUriProvider("test-vehicle", 0xa34b, 0x01)
         publisher = SimplePublisher(transport, uri_provider)
-        
+
         resource_id = 0x8001
-        
+
         # Should not raise an exception
         publisher.publish(resource_id, None)
 
@@ -86,17 +86,17 @@ class TestZenohTransport:
         """Test registering a listener with Zenoh transport"""
         transport = UPTransportZenoh.builder("test-vehicle").build()
         uri_provider = StaticUriProvider("test-vehicle", 0xa34b, 0x01)
-        
+
         received_messages = []
-        
+
         def listener(msg):
             text = msg.extract_string()
             if text:
                 received_messages.append(text)
-        
+
         resource_id = 0x8001
         source_uri = uri_provider.get_resource_uri(resource_id)
-        
+
         # Should not raise an exception
         transport.register_listener(source_uri, listener)
 
@@ -106,40 +106,40 @@ class TestZenohTransport:
         entity_id = 0xa34b
         version = 0x01
         resource_id = 0x8001
-        
+
         # Create subscriber first
         sub_transport = UPTransportZenoh.builder(authority).build()
         sub_uri_provider = StaticUriProvider(authority, entity_id, version)
-        
+
         received_messages = []
         message_received = Event()
-        
+
         def listener(msg):
             text = msg.extract_string()
             if text:
                 received_messages.append(text)
                 message_received.set()
-        
+
         # Register listener
         source_uri = sub_uri_provider.get_resource_uri(resource_id)
         sub_transport.register_listener(source_uri, listener)
-        
+
         # Give time for listener to be ready
         time.sleep(0.5)
-        
+
         # Create publisher
         pub_transport = UPTransportZenoh.builder(authority).build()
         pub_uri_provider = StaticUriProvider(authority, entity_id, version)
         publisher = SimplePublisher(pub_transport, pub_uri_provider)
-        
+
         # Publish message
         test_message = "Integration test message"
         payload = UPayload.from_string(test_message)
         publisher.publish(resource_id, payload)
-        
+
         # Wait for message (with timeout)
         received = message_received.wait(timeout=2.0)
-        
+
         # Note: This test may fail if Zenoh networking isn't properly set up
         # It's more of an integration test than a unit test
         if received:
@@ -155,7 +155,7 @@ class TestZenohBuilder:
         """Test the builder pattern for Zenoh transport"""
         builder = UPTransportZenoh.builder("test-authority")
         assert builder is not None
-        
+
         transport = builder.build()
         assert transport is not None
 
