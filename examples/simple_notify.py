@@ -12,23 +12,15 @@ terms of the Apache License Version 2.0 which is available at
 SPDX-License-Identifier: Apache-2.0
 """
 
-"""
-Simple Notify Example
-
-This example demonstrates how to use SimpleNotifier to send and receive
-notifications in uProtocol. It creates a notifier, registers a listener,
-sends a notification to itself, and then cleans up.
-"""
-
-from up_rust_py.communication import SimpleNotifier, UPayload, RegistrationError
 from up_rust_py import StaticUriProvider
+from up_rust_py.communication import RegistrationError, SimpleNotifier, UPayload
 from up_rust_py.local_transport import LocalTransport
 
 
 def console_printer(msg):
     """
     Callback function that prints received notification messages.
-    
+
     Args:
         msg: The UMessage containing the notification payload.
     """
@@ -38,24 +30,24 @@ def console_printer(msg):
 
 
 def main():
-    ORIGIN_RESOURCE_ID = 0xd100
-    
-    uri_provider = StaticUriProvider("my-vehicle", 0xa34b, 0x01)
-    
+    ORIGIN_RESOURCE_ID = 0xD100
+
+    uri_provider = StaticUriProvider("my-vehicle", 0xA34B, 0x01)
+
     transport = LocalTransport()
-    
+
     notifier = SimpleNotifier(transport, uri_provider)
-    
+
     topic = uri_provider.get_resource_uri(ORIGIN_RESOURCE_ID)
-    
+
     print("Starting to listen for notifications...")
     try:
         notifier.start_listening(topic, console_printer)
     except RegistrationError as e:
         print(f"Error starting listener: {e}")
-    
+
     payload = UPayload.from_string("Hello from Python!")
-    
+
     destination = uri_provider.get_source_uri()
     print("Sending notification...")
     try:
@@ -69,9 +61,9 @@ def main():
         notifier.stop_listening(topic, console_printer)
     except RegistrationError as e:
         print(f"Error stopping listener: {e}")
-    
+
     print("Done!")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

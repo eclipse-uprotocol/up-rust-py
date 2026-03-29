@@ -12,22 +12,13 @@ terms of the Apache License Version 2.0 which is available at
 SPDX-License-Identifier: Apache-2.0
 """
 
-"""
-Python example demonstrating the up-py bindings for up-rust.
-
-This example mirrors the functionality of example.rs:
-- Creates a LocalTransport and StaticUriProvider
-- Registers a listener to receive messages
-- Publishes a message
-"""
-
+from up_rust_py import StaticUriProvider
 from up_rust_py.communication import SimplePublisher, UPayload
 from up_rust_py.local_transport import LocalTransport, UStatusError
-from up_rust_py import StaticUriProvider
-
 
 # Constants
-ORIGIN_RESOURCE_ID = 0xb4c1
+ORIGIN_RESOURCE_ID = 0xB4C1
+
 
 def console_printer(msg):
     """Callback function to handle received messages"""
@@ -35,29 +26,31 @@ def console_printer(msg):
     if text:
         print(f"received event: {text}")
 
+
 def main():
     # Create URI provider
-    uri_provider = StaticUriProvider("my-vehicle", 0xa34b, 0x01)
-    
+    uri_provider = StaticUriProvider("my-vehicle", 0xA34B, 0x01)
+
     # Create local transport
     transport = LocalTransport()
-    
+
     # Register listener
     print("Registering listener...")
     try:
         transport.register_listener(uri_provider, ORIGIN_RESOURCE_ID, console_printer)
     except UStatusError as e:
         print(f"Error registering listener: {e}")
-    
+
     # Create publisher
     publisher = SimplePublisher(transport, uri_provider)
-    
+
     # Create and publish payload
     print("Publishing message...")
     payload = UPayload.from_string("Hello from Python!")
     publisher.publish(ORIGIN_RESOURCE_ID, payload)
-    
+
     print("Done!")
+
 
 if __name__ == "__main__":
     main()
