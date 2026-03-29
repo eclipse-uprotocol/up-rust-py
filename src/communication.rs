@@ -13,12 +13,13 @@
 
 use up_rust::UPayloadFormat;
 use up_rust::communication::{
-    CallOptions, Publisher, SimplePublisher as RustSimplePublisher, UPayload as RustUPayload,
-    SimpleNotifier as RustSimpleNotifier, Notifier, RegistrationError as RustRegistrationError,
+    CallOptions, Notifier, Publisher, RegistrationError as RustRegistrationError,
+    SimpleNotifier as RustSimpleNotifier, SimplePublisher as RustSimplePublisher,
+    UPayload as RustUPayload,
 };
 use up_rust::{
-    LocalUriProvider, StaticUriProvider as RustStaticUriProvider, UListener,
-    UMessage as RustUMessage, UTransport, local_transport::LocalTransport as RustLocalTransport,
+    StaticUriProvider as RustStaticUriProvider, UListener, UMessage as RustUMessage, UTransport,
+    local_transport::LocalTransport as RustLocalTransport,
 };
 
 use protobuf::well_known_types::wrappers::StringValue;
@@ -44,20 +45,22 @@ enum TransportType {
 }
 
 impl TransportType {
+    #[allow(dead_code)]
     fn as_transport(&self) -> &dyn UTransport {
         match self {
             TransportType::Local(t) => t.as_ref(),
             #[cfg(feature = "zenoh")]
             TransportType::Zenoh(t) => t.as_ref(),
         }
-    }    
+    }
     fn as_transport_arc(&self) -> Arc<dyn UTransport> {
         match self {
             TransportType::Local(t) => t.clone() as Arc<dyn UTransport>,
             #[cfg(feature = "zenoh")]
             TransportType::Zenoh(t) => t.clone() as Arc<dyn UTransport>,
         }
-    }}
+    }
+}
 
 /// Represents a message payload in uProtocol.
 ///
@@ -148,23 +151,27 @@ impl SimplePublisher {
     ///     >>> provider = up_rust_py.StaticUriProvider("device", 0x1234, 0x01)
     ///     >>> publisher = up_rust_py.SimplePublisher(transport, provider)
     #[new]
-    fn new(transport: &PyAny, uri_provider: &StaticUriProvider) -> PyResult<Self> {
+    fn new(transport: Bound<'_, PyAny>, uri_provider: &StaticUriProvider) -> PyResult<Self> {
         let runtime = tokio::runtime::Runtime::new()
             .map_err(|e| PyException::new_err(format!("Failed to create runtime: {}", e)))?;
-        
-        let transport_type = if let Ok(local_transport) = transport.extract::<PyRef<LocalTransport>>() {
-            TransportType::Local(local_transport.inner.clone())
-        } else {
-            #[cfg(feature = "zenoh")]
-            if let Ok(zenoh_transport) = transport.extract::<PyRef<UPTransportZenoh>>() {
-                TransportType::Zenoh(zenoh_transport.transport.clone())
+
+        // Use 'downcast' or 'extract' on the Bound object
+        let transport_type =
+            if let Ok(local_transport) = transport.extract::<PyRef<LocalTransport>>() {
+                TransportType::Local(local_transport.inner.clone())
             } else {
-                return Err(PyException::new_err("Transport must be LocalTransport or UPTransportZenoh"));
-            }
-            #[cfg(not(feature = "zenoh"))]
-            return Err(PyException::new_err("Transport must be LocalTransport"));
-        };
-        
+                #[cfg(feature = "zenoh")]
+                if let Ok(zenoh_transport) = transport.extract::<PyRef<UPTransportZenoh>>() {
+                    TransportType::Zenoh(zenoh_transport.transport.clone())
+                } else {
+                    return Err(PyException::new_err(
+                        "Transport must be LocalTransport or UPTransportZenoh",
+                    ));
+                }
+                #[cfg(not(feature = "zenoh"))]
+                return Err(PyException::new_err("Transport must be LocalTransport"));
+            };
+
         Ok(SimplePublisher {
             transport: transport_type,
             uri_provider: uri_provider.inner.clone(),
@@ -186,12 +193,8 @@ impl SimplePublisher {
     ///     >>> publisher.publish(0xb4c1, payload)
     ///     >>> # Or publish without payload:
     ///     >>> publisher.publish(0xb4c1, None)
-    fn publish(
-        &mut self,
-        _py: Python,
-        resource_id: u16,
-        payload: Option<UPayload>,
-    ) -> PyResult<()> {
+    #[pyo3(signature = (resource_id, payload=None))]
+    fn publish(&mut self, resource_id: u16, payload: Option<UPayload>) -> PyResult<()> {
         let payload_inner = payload.map(|p| p.inner);
         let call_options = CallOptions::for_publish(None, None, None);
         let transport_arc = self.transport.as_transport_arc();
@@ -228,7 +231,10 @@ impl UListener for PythonNotificationListener {
 fn map_registration_error(context: &str, err: RustRegistrationError) -> PyErr {
     match err {
         RustRegistrationError::AlreadyExists => {
-            let full_message = format!("{}: a listener for the given filter criteria already exists", context);
+            let full_message = format!(
+                "{}: a listener for the given filter criteria already exists",
+                context
+            );
             Python::with_gil(|py| {
                 let py_err = PyErr::new::<RegistrationError, _>(full_message);
                 let err_value = py_err.value(py);
@@ -253,7 +259,8 @@ fn map_registration_error(context: &str, err: RustRegistrationError) -> PyErr {
                 let py_err = PyErr::new::<RegistrationError, _>(full_message);
                 let err_value = py_err.value(py);
                 let _ = err_value.setattr("kind", "RESOURCE_EXHAUSTED");
-                let _ = err_value.setattr("message", "maximum number of listeners has been reached");
+                let _ =
+                    err_value.setattr("message", "maximum number of listeners has been reached");
                 py_err
             })
         }
@@ -361,18 +368,16 @@ impl SimpleNotifier {
     ///     >>> notifier.start_listening(topic, notification_handler)
     fn start_listening(
         &mut self,
-        _py: Python,
+        py: Python<'_>,
         topic: &UUri,
         callback: PyObject,
     ) -> PyResult<()> {
-        // Create a key for storing the listener
         let topic_key = format!("{:?}", topic.inner);
-        
-        // Create the listener wrapper
+
         let listener = Arc::new(PythonNotificationListener {
-            callback: callback.clone(),
+            callback: callback.clone_ref(py),
         });
-        
+
         self.runtime.block_on(async {
             self.inner
                 .start_listening(&topic.inner, listener.clone())
@@ -382,8 +387,9 @@ impl SimpleNotifier {
 
         // Store the listener only after successful transport registration.
         {
-            let mut listeners = self.listeners.lock()
-                .map_err(|e| PyException::new_err(format!("Failed to acquire listener lock: {}", e)))?;
+            let mut listeners = self.listeners.lock().map_err(|e| {
+                PyException::new_err(format!("Failed to acquire listener lock: {}", e))
+            })?;
             listeners.insert(topic_key, listener.clone());
         }
 
@@ -401,23 +407,18 @@ impl SimpleNotifier {
     ///
     /// Example:
     ///     >>> notifier.stop_listening(topic, notification_handler)
-    fn stop_listening(
-        &mut self,
-        _py: Python,
-        topic: &UUri,
-        _callback: PyObject,
-    ) -> PyResult<()> {
+    fn stop_listening(&mut self, _py: Python, topic: &UUri, _callback: PyObject) -> PyResult<()> {
         // Create the same key used during registration
         let topic_key = format!("{:?}", topic.inner);
-        
+
         // Retrieve the stored listener without removing it yet.
         let listener = {
-            let listeners = self.listeners.lock()
-                .map_err(|e| PyException::new_err(format!("Failed to acquire listener lock: {}", e)))?;
-            listeners.get(&topic_key).cloned()
-                .ok_or_else(|| PyException::new_err(
-                    format!("No listener registered for topic: {}", topic_key)
-                ))?
+            let listeners = self.listeners.lock().map_err(|e| {
+                PyException::new_err(format!("Failed to acquire listener lock: {}", e))
+            })?;
+            listeners.get(&topic_key).cloned().ok_or_else(|| {
+                PyException::new_err(format!("No listener registered for topic: {}", topic_key))
+            })?
         };
 
         self.runtime.block_on(async {
@@ -429,8 +430,9 @@ impl SimpleNotifier {
 
         // Remove listener from local map only after successful transport unregistration.
         {
-            let mut listeners = self.listeners.lock()
-                .map_err(|e| PyException::new_err(format!("Failed to acquire listener lock: {}", e)))?;
+            let mut listeners = self.listeners.lock().map_err(|e| {
+                PyException::new_err(format!("Failed to acquire listener lock: {}", e))
+            })?;
             listeners.remove(&topic_key);
         }
 
@@ -451,9 +453,9 @@ impl SimpleNotifier {
     ///     >>> payload = up_rust_py.UPayload.from_string("Alert!")
     ///     >>> destination = uri_provider.get_source_uri()
     ///     >>> notifier.notify(0xd100, destination, payload)
+    #[pyo3(signature = (resource_id, destination, payload=None))]
     fn notify(
         &mut self,
-        _py: Python,
         resource_id: u16,
         destination: &UUri,
         payload: Option<UPayload>,

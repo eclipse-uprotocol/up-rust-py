@@ -12,15 +12,13 @@ terms of the Apache License Version 2.0 which is available at
 SPDX-License-Identifier: Apache-2.0
 """
 
-"""Tests for SimpleNotifier functionality"""
-
 import pytest
 import time
 from threading import Event
 
 from up_rust_py import StaticUriProvider
 from up_rust_py.communication import SimpleNotifier, UPayload
-from up_rust_py.local_transport import LocalTransport
+from up_rust_py.local_transport import LocalTransport, UStatusError
 
 
 class TestSimpleNotifier:

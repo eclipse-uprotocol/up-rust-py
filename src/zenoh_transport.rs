@@ -16,12 +16,12 @@
 //! This module provides Python bindings for the up-transport-zenoh-rust implementation,
 //! allowing Python applications to use Zenoh as a network transport for uProtocol.
 
-use pyo3::prelude::*;
 use pyo3::exceptions::PyException;
+use pyo3::prelude::*;
 use std::sync::Arc;
 use tokio::runtime::Runtime;
-use up_rust::{UListener, UMessage, UStatus, UTransport, UUri};
-use up_transport_zenoh::{zenoh_config, UPTransportZenoh as RustUPTransportZenoh};
+use up_rust::{UListener, UMessage, UTransport};
+use up_transport_zenoh::{UPTransportZenoh as RustUPTransportZenoh, zenoh_config};
 
 /// Python wrapper for the Rust UPTransportZenoh
 ///
@@ -76,7 +76,7 @@ impl UPTransportZenoh {
     fn send(&self, message: crate::local_transport::UMessage) -> PyResult<()> {
         let rust_message = message.inner.clone();
         let transport = self.transport.clone();
-        
+
         self.runtime
             .block_on(async move { transport.as_ref().send(rust_message).await })
             .map_err(|e| PyException::new_err(format!("Failed to send message: {e}")))
@@ -98,7 +98,7 @@ impl UPTransportZenoh {
     ///     ```python
     ///     def handle_message(msg):
     ///         print(f"Received: {msg.extract_string()}")
-    ///     
+    ///
     ///     transport.register_listener(source_uri, handle_message)
     ///     ```
     fn register_listener(
@@ -183,17 +183,20 @@ impl UPTransportZenohBuilder {
     ///     ```python
     ///     transport = UPTransportZenoh.builder("my-vehicle").build()
     ///     ```
-    fn build(mut slf: PyRefMut<Self>) -> PyResult<UPTransportZenoh> {
+    fn build(slf: PyRefMut<'_, Self>) -> PyResult<UPTransportZenoh> {
         let authority = slf.authority.clone();
-        
-        let transport = slf.runtime.block_on(async move {
-            RustUPTransportZenoh::builder(&authority)
-                .map_err(|e| format!("Failed to create builder: {e}"))?
-                .with_config(zenoh_config::Config::default())
-                .build()
-                .await
-                .map_err(|e| format!("Failed to build transport: {e}"))
-        }).map_err(|e: String| PyException::new_err(e))?;
+
+        let transport = slf
+            .runtime
+            .block_on(async move {
+                RustUPTransportZenoh::builder(&authority)
+                    .map_err(|e| format!("Failed to create builder: {e}"))?
+                    .with_config(zenoh_config::Config::default())
+                    .build()
+                    .await
+                    .map_err(|e| format!("Failed to build transport: {e}"))
+            })
+            .map_err(|e: String| PyException::new_err(e))?;
 
         Ok(UPTransportZenoh {
             transport: Arc::new(transport),
@@ -218,9 +221,7 @@ impl PythonListener {
 impl UListener for PythonListener {
     async fn on_receive(&self, msg: UMessage) {
         Python::with_gil(|py| {
-            let py_msg = crate::local_transport::UMessage {
-                inner: msg,
-            };
+            let py_msg = crate::local_transport::UMessage { inner: msg };
             if let Err(e) = self.callback.call1(py, (py_msg,)) {
                 eprintln!("Error calling Python listener: {:?}", e);
             }

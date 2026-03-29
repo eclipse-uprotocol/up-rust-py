@@ -11,10 +11,6 @@
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 
-use up_rust::UPayloadFormat;
-use up_rust::communication::{
-    CallOptions, Publisher, SimplePublisher as RustSimplePublisher, UPayload as RustUPayload,
-};
 use up_rust::UUri as RustUUri;
 use up_rust::{
     LocalUriProvider, StaticUriProvider as RustStaticUriProvider, UListener,
@@ -149,8 +145,6 @@ impl StaticUriProvider {
     }
 }
 
-
-
 /// Provides local (in-process) transport for uProtocol communication.
 ///
 /// LocalTransport enables communication between components within the same
@@ -199,16 +193,18 @@ impl LocalTransport {
     ///     >>> def my_handler(msg: UMessage):
     ///     ...     print(msg.extract_string())
     ///     >>> transport.register_listener(uri_provider, 0xb4c1, my_handler)
+    #[pyo3(signature = (uri_provider, resource_id, callback))]
     fn register_listener(
         &mut self,
-        _py: Python,
+        py: Python<'_>,
         uri_provider: &StaticUriProvider,
         resource_id: u16,
         callback: PyObject,
     ) -> PyResult<()> {
         let listener = Arc::new(PythonListener {
-            callback: callback.clone(),
+            callback: callback.clone_ref(py),
         });
+
         let uri = uri_provider.inner.get_resource_uri(resource_id);
 
         self.runtime.block_on(async {
@@ -232,16 +228,18 @@ impl LocalTransport {
     /// Note:
     ///     Currently may fail due to listener instance comparison issues.
     ///     Consider letting listeners be cleaned up automatically.
+    #[pyo3(signature = (uri_provider, resource_id, callback))]
     fn unregister_listener(
         &mut self,
-        _py: Python,
+        py: Python<'_>,
         uri_provider: &StaticUriProvider,
         resource_id: u16,
         callback: PyObject,
     ) -> PyResult<()> {
         let listener = Arc::new(PythonListener {
-            callback: callback.clone(),
+            callback: callback.clone_ref(py),
         });
+
         let uri = uri_provider.inner.get_resource_uri(resource_id);
 
         self.runtime.block_on(async {
