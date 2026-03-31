@@ -15,7 +15,11 @@ This repository provides Python bindings for the [Eclipse uProtocol Rust](https:
 1. **Build from source using virtualenv**:
 
 ```bash
+# create virtualenv
+virtualenv up-rust-py
 # activate virtualenv
+source up-rust-py/bin/activate
+# install required dep to build
 pip install maturin
 git clone https://github.com/eclipse-uprotocol/up-rust-py.git
 maturin build --features zenoh
