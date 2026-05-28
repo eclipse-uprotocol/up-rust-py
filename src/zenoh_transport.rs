@@ -214,7 +214,6 @@ impl PythonListener {
 #[async_trait::async_trait]
 impl UListener for PythonListener {
     async fn on_receive(&self, msg: UMessage) {
-        eprintln!("[DEBUG] on_receive called!"); // ← add this
         let callback = Python::with_gil(|py| self.callback.clone_ref(py));
         tokio::task::spawn_blocking(move || {
             Python::with_gil(|py| {

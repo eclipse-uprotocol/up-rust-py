@@ -51,8 +51,6 @@ struct PythonListener {
 impl UListener for PythonListener {
     async fn on_receive(&self, msg: RustUMessage) {
         let callback = Python::with_gil(|py| self.callback.clone_ref(py));
-        // Spawn GIL acquisition onto a dedicated blocking thread
-        // so it doesn't stall Tokio's async worker threads
         tokio::task::spawn_blocking(move || {
             Python::with_gil(|py| {
                 let py_msg = crate::local_transport::UMessage { inner: msg };
