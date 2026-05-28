@@ -28,9 +28,21 @@ use pyo3::exceptions::PyException;
 use pyo3::prelude::*;
 use pyo3::types::PyAny;
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
+use tokio::runtime::Runtime;
 
 use crate::local_transport::{LocalTransport, StaticUriProvider, UUri};
+
+static RUNTIME: OnceLock<Runtime> = OnceLock::new();
+
+pub fn get_runtime() -> &'static Runtime {
+    RUNTIME.get_or_init(|| {
+        tokio::runtime::Builder::new_multi_thread()
+            .enable_all()
+            .build()
+            .expect("Failed to create Tokio runtime")
+    })
+}
 
 #[cfg(feature = "zenoh")]
 use crate::zenoh_transport::UPTransportZenoh;
@@ -129,7 +141,6 @@ impl UPayload {
 pub struct SimplePublisher {
     transport: TransportType,
     uri_provider: Arc<RustStaticUriProvider>,
-    runtime: tokio::runtime::Runtime,
 }
 
 #[pymethods]
@@ -152,9 +163,6 @@ impl SimplePublisher {
     ///     >>> publisher = up_rust_py.SimplePublisher(transport, provider)
     #[new]
     fn new(transport: Bound<'_, PyAny>, uri_provider: &StaticUriProvider) -> PyResult<Self> {
-        let runtime = tokio::runtime::Runtime::new()
-            .map_err(|e| PyException::new_err(format!("Failed to create runtime: {}", e)))?;
-
         // Use 'downcast' or 'extract' on the Bound object
         let transport_type =
             if let Ok(local_transport) = transport.extract::<PyRef<LocalTransport>>() {
@@ -175,7 +183,6 @@ impl SimplePublisher {
         Ok(SimplePublisher {
             transport: transport_type,
             uri_provider: uri_provider.inner.clone(),
-            runtime,
         })
     }
 
@@ -200,7 +207,7 @@ impl SimplePublisher {
         let transport_arc = self.transport.as_transport_arc();
         let uri_provider = self.uri_provider.clone();
 
-        self.runtime.block_on(async move {
+        get_runtime().block_on(async move {
             let publisher = RustSimplePublisher::new(transport_arc, uri_provider);
             publisher
                 .publish(resource_id, call_options, payload_inner)
@@ -218,13 +225,17 @@ struct PythonNotificationListener {
 #[async_trait::async_trait]
 impl UListener for PythonNotificationListener {
     async fn on_receive(&self, msg: RustUMessage) {
-        Python::with_gil(|py| {
-            // Import UMessage from local_transport module
-            let py_msg = crate::local_transport::UMessage { inner: msg };
-            if let Err(e) = self.callback.call1(py, (py_msg,)) {
-                eprintln!("Error calling Python notification callback: {:?}", e);
-            }
-        });
+        let callback = Python::with_gil(|py| self.callback.clone_ref(py));
+        tokio::task::spawn_blocking(move || {
+            Python::with_gil(|py| {
+                let py_msg = crate::local_transport::UMessage { inner: msg };
+                if let Err(e) = callback.call1(py, (py_msg,)) {
+                    eprintln!("Error calling Python notification callback: {:?}", e);
+                }
+            });
+        })
+        .await
+        .unwrap_or_else(|e| eprintln!("Notification listener task panicked: {:?}", e));
     }
 }
 
@@ -314,7 +325,6 @@ fn map_registration_error(context: &str, err: RustRegistrationError) -> PyErr {
 #[pyclass]
 pub struct SimpleNotifier {
     inner: RustSimpleNotifier,
-    runtime: tokio::runtime::Runtime,
     // Store listeners to enable proper unregistration
     // Key is a string representation of the topic URI
     listeners: Arc<Mutex<HashMap<String, Arc<PythonNotificationListener>>>>,
@@ -340,11 +350,8 @@ impl SimpleNotifier {
     ///     >>> notifier = up_rust_py.SimpleNotifier(transport, provider)
     #[new]
     fn new(transport: &LocalTransport, uri_provider: &StaticUriProvider) -> PyResult<Self> {
-        let runtime = tokio::runtime::Runtime::new()
-            .map_err(|e| PyException::new_err(format!("Failed to create runtime: {}", e)))?;
         Ok(SimpleNotifier {
             inner: RustSimpleNotifier::new(transport.inner.clone(), uri_provider.inner.clone()),
-            runtime,
             listeners: Arc::new(Mutex::new(HashMap::new())),
         })
     }
@@ -378,7 +385,7 @@ impl SimpleNotifier {
             callback: callback.clone_ref(py),
         });
 
-        self.runtime.block_on(async {
+        get_runtime().block_on(async {
             self.inner
                 .start_listening(&topic.inner, listener.clone())
                 .await
@@ -421,7 +428,7 @@ impl SimpleNotifier {
             })?
         };
 
-        self.runtime.block_on(async {
+        get_runtime().block_on(async {
             self.inner
                 .stop_listening(&topic.inner, listener)
                 .await
@@ -463,7 +470,7 @@ impl SimpleNotifier {
         let payload_inner = payload.map(|p| p.inner);
         let call_options = CallOptions::for_notification(None, None, None);
 
-        self.runtime.block_on(async {
+        get_runtime().block_on(async {
             self.inner
                 .notify(resource_id, &destination.inner, call_options, payload_inner)
                 .await

@@ -16,10 +16,11 @@
 //! This module provides Python bindings for the up-transport-zenoh-rust implementation,
 //! allowing Python applications to use Zenoh as a network transport for uProtocol.
 
+use crate::communication::get_runtime;
+
 use pyo3::exceptions::PyException;
 use pyo3::prelude::*;
 use std::sync::Arc;
-use tokio::runtime::Runtime;
 use up_rust::{UListener, UMessage, UTransport};
 use up_transport_zenoh::{UPTransportZenoh as RustUPTransportZenoh, zenoh_config};
 
@@ -31,7 +32,6 @@ use up_transport_zenoh::{UPTransportZenoh as RustUPTransportZenoh, zenoh_config}
 #[pyclass(name = "UPTransportZenoh")]
 pub struct UPTransportZenoh {
     pub(crate) transport: Arc<RustUPTransportZenoh>,
-    runtime: Runtime,
 }
 
 #[pymethods]
@@ -53,8 +53,6 @@ impl UPTransportZenoh {
     fn builder(authority: &str) -> PyResult<UPTransportZenohBuilder> {
         Ok(UPTransportZenohBuilder {
             authority: authority.to_string(),
-            runtime: Runtime::new()
-                .map_err(|e| PyException::new_err(format!("Failed to create runtime: {e}")))?,
         })
     }
 
@@ -77,7 +75,7 @@ impl UPTransportZenoh {
         let rust_message = message.inner.clone();
         let transport = self.transport.clone();
 
-        self.runtime
+        get_runtime()
             .block_on(async move { transport.as_ref().send(rust_message).await })
             .map_err(|e| PyException::new_err(format!("Failed to send message: {e}")))
     }
@@ -110,7 +108,7 @@ impl UPTransportZenoh {
         let transport = self.transport.clone();
         let rust_uri = source_filter.inner.clone();
 
-        self.runtime
+        get_runtime()
             .block_on(async move {
                 transport
                     .as_ref()
@@ -149,7 +147,7 @@ impl UPTransportZenoh {
         let transport = self.transport.clone();
         let rust_uri = source_filter.inner.clone();
 
-        self.runtime
+        get_runtime()
             .block_on(async move {
                 transport
                     .as_ref()
@@ -166,7 +164,6 @@ impl UPTransportZenoh {
 #[pyclass(name = "UPTransportZenohBuilder")]
 pub struct UPTransportZenohBuilder {
     authority: String,
-    runtime: Runtime,
 }
 
 #[pymethods]
@@ -186,8 +183,7 @@ impl UPTransportZenohBuilder {
     fn build(slf: PyRefMut<'_, Self>) -> PyResult<UPTransportZenoh> {
         let authority = slf.authority.clone();
 
-        let transport = slf
-            .runtime
+        let transport = get_runtime()
             .block_on(async move {
                 RustUPTransportZenoh::builder(&authority)
                     .map_err(|e| format!("Failed to create builder: {e}"))?
@@ -200,8 +196,6 @@ impl UPTransportZenohBuilder {
 
         Ok(UPTransportZenoh {
             transport: Arc::new(transport),
-            runtime: Runtime::new()
-                .map_err(|e| PyException::new_err(format!("Failed to create runtime: {e}")))?,
         })
     }
 }
@@ -220,11 +214,17 @@ impl PythonListener {
 #[async_trait::async_trait]
 impl UListener for PythonListener {
     async fn on_receive(&self, msg: UMessage) {
-        Python::with_gil(|py| {
-            let py_msg = crate::local_transport::UMessage { inner: msg };
-            if let Err(e) = self.callback.call1(py, (py_msg,)) {
-                eprintln!("Error calling Python listener: {:?}", e);
-            }
-        });
+        eprintln!("[DEBUG] on_receive called!"); // ← add this
+        let callback = Python::with_gil(|py| self.callback.clone_ref(py));
+        tokio::task::spawn_blocking(move || {
+            Python::with_gil(|py| {
+                let py_msg = crate::local_transport::UMessage { inner: msg };
+                if let Err(e) = callback.call1(py, (py_msg,)) {
+                    eprintln!("Error calling Python listener: {:?}", e);
+                }
+            });
+        })
+        .await
+        .unwrap_or_else(|e| eprintln!("Listener task panicked: {:?}", e));
     }
 }

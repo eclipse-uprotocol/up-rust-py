@@ -11,6 +11,8 @@
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 
+use crate::communication::get_runtime;
+
 use up_rust::UUri as RustUUri;
 use up_rust::{
     LocalUriProvider, StaticUriProvider as RustStaticUriProvider, UListener,
@@ -48,12 +50,19 @@ struct PythonListener {
 #[async_trait::async_trait]
 impl UListener for PythonListener {
     async fn on_receive(&self, msg: RustUMessage) {
-        Python::with_gil(|py| {
-            let py_msg = UMessage { inner: msg };
-            if let Err(e) = self.callback.call1(py, (py_msg,)) {
-                eprintln!("Error calling Python callback: {:?}", e);
-            }
-        });
+        let callback = Python::with_gil(|py| self.callback.clone_ref(py));
+        // Spawn GIL acquisition onto a dedicated blocking thread
+        // so it doesn't stall Tokio's async worker threads
+        tokio::task::spawn_blocking(move || {
+            Python::with_gil(|py| {
+                let py_msg = crate::local_transport::UMessage { inner: msg };
+                if let Err(e) = callback.call1(py, (py_msg,)) {
+                    eprintln!("Error calling Python listener: {:?}", e);
+                }
+            });
+        })
+        .await
+        .unwrap_or_else(|e| eprintln!("Listener task panicked: {:?}", e));
     }
 }
 
@@ -153,7 +162,6 @@ impl StaticUriProvider {
 #[pyclass]
 pub struct LocalTransport {
     pub inner: Arc<RustLocalTransport>,
-    runtime: tokio::runtime::Runtime,
 }
 
 #[pymethods]
@@ -170,11 +178,8 @@ impl LocalTransport {
     ///     >>> transport = up_rust_py.LocalTransport()
     #[new]
     fn new() -> PyResult<Self> {
-        let runtime = tokio::runtime::Runtime::new()
-            .map_err(|e| PyException::new_err(format!("Failed to create runtime: {}", e)))?;
         Ok(LocalTransport {
             inner: Arc::new(RustLocalTransport::default()),
-            runtime,
         })
     }
 
@@ -207,7 +212,7 @@ impl LocalTransport {
 
         let uri = uri_provider.inner.get_resource_uri(resource_id);
 
-        self.runtime.block_on(async {
+        get_runtime().block_on(async {
             self.inner
                 .register_listener(&uri, None, listener)
                 .await
@@ -242,7 +247,7 @@ impl LocalTransport {
 
         let uri = uri_provider.inner.get_resource_uri(resource_id);
 
-        self.runtime.block_on(async {
+        get_runtime().block_on(async {
             self.inner
                 .unregister_listener(&uri, None, listener)
                 .await
