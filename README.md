@@ -29,6 +29,8 @@ uv run maturin build --features zenoh
 
 ## Quick Start
 
+Before running the below examples, you need to follow above commands to *build from source using uv*.
+
 ### Simple Publisher (Local Transport)
 
 For in-process communication without network overhead:
