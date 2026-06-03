@@ -13,9 +13,10 @@
 
 use crate::communication::get_runtime;
 
+use tokio::sync::RwLock;
 use up_rust::UUri as RustUUri;
 use up_rust::{
-    LocalUriProvider, StaticUriProvider as RustStaticUriProvider, UListener,
+    LocalUriProvider, StaticUriProvider as RustStaticUriProvider, UListener as RustUListener,
     UMessage as RustUMessage, UTransport, local_transport::LocalTransport as RustLocalTransport,
 };
 
@@ -23,6 +24,8 @@ use protobuf::well_known_types::wrappers::StringValue;
 use pyo3::create_exception;
 use pyo3::exceptions::PyException;
 use pyo3::prelude::*;
+use std::collections::HashMap;
+use std::hash::Hash;
 use std::sync::Arc;
 
 create_exception!(up_rust_py, UStatusError, PyException);
@@ -48,7 +51,7 @@ struct PythonListener {
 }
 
 #[async_trait::async_trait]
-impl UListener for PythonListener {
+impl RustUListener for PythonListener {
     async fn on_receive(&self, msg: RustUMessage) {
         Python::with_gil(|py| {
             let py_msg = crate::local_transport::UMessage { inner: msg };
@@ -92,7 +95,7 @@ impl UMessage {
 
 /// UUri class
 #[pyclass]
-#[derive(Clone)]
+#[derive(Clone, Hash, PartialEq, Eq)]
 pub struct UUri {
     pub inner: RustUUri,
 }
@@ -156,6 +159,7 @@ impl StaticUriProvider {
 #[pyclass]
 pub struct LocalTransport {
     pub inner: Arc<RustLocalTransport>,
+    listeners: Arc<RwLock<HashMap<(RustUUri, Option<RustUUri>), Arc<PythonListener>>>>,
 }
 
 #[pymethods]
@@ -174,6 +178,7 @@ impl LocalTransport {
     fn new() -> PyResult<Self> {
         Ok(LocalTransport {
             inner: Arc::new(RustLocalTransport::default()),
+            listeners: Arc::new(RwLock::new(HashMap::new())),
         })
     }
 
@@ -206,6 +211,13 @@ impl LocalTransport {
         let rust_listener = Arc::new(PythonListener {
             callback: listener.clone_ref(py),
         });
+        let key = (
+            source_filter.inner.clone(),
+            sink_filter.map(|u| u.inner.clone()),
+        );
+        self.listeners
+            .blocking_write()
+            .insert(key, rust_listener.clone());
         let rust_sink_filter = sink_filter.map(|uuri| &uuri.inner);
 
         get_runtime().block_on(async {
@@ -216,39 +228,48 @@ impl LocalTransport {
         })
     }
 
-    /// Unregister a previously registered listener.
+    /// Deregisters a message listener.
+    ///
+    /// The listener will no longer be called for any (matching) messages after this function has
+    /// returned successfully.
+    ///
+    /// This default implementation returns an error with [`UCode::UNIMPLEMENTED`].
     ///
     /// # Arguments
     ///
-    ///     uri_provider (StaticUriProvider): The URI provider used during registration.
-    ///     resource_id (int): The resource ID to stop listening to.
-    ///     callback (callable): The same Python function that was registered.
+    /// * `source_filter` - The _source_ address pattern that the listener had been registered for.
+    /// * `sink_filter` - The _sink_ address pattern that the listener had been registered for.
+    /// * `listener` - The listener to unregister.
     ///
-    /// # Raises:
-    ///     UStatusError: If unregistration fails or listener not found.
+    /// # Errors
     ///
-    /// # Note:
-    ///     Currently may fail due to listener instance comparison issues.
-    ///     Consider letting listeners be cleaned up automatically.
-    #[pyo3(signature = (uri_provider, resource_id, callback))]
+    /// Returns an error if the listener could not be unregistered, for example if the given listener does not exist.
+    #[pyo3(signature = (source_filter, sink_filter, listener))]
     fn unregister_listener(
         &mut self,
         py: Python<'_>,
-        uri_provider: &StaticUriProvider,
-        resource_id: u16,
-        callback: PyObject,
+        source_filter: &UUri,
+        sink_filter: Option<&UUri>,
+        listener: PyObject,
     ) -> PyResult<()> {
-        let listener = Arc::new(PythonListener {
-            callback: callback.clone_ref(py),
-        });
-
-        let uri = uri_provider.inner.get_resource_uri(resource_id);
-
-        get_runtime().block_on(async {
-            self.inner
-                .unregister_listener(&uri, None, listener)
-                .await
-                .map_err(|e| map_ustatus_error("Failed to unregister listener", e))
-        })
+        let _ = (py, listener);
+        let key = (
+            source_filter.inner.clone(),
+            sink_filter.map(|u| u.inner.clone()),
+        );
+        if let Some(rust_listener) = self.listeners.blocking_write().remove(&key) {
+            get_runtime().block_on(async {
+                self.inner
+                    .unregister_listener(
+                        &source_filter.inner,
+                        sink_filter.map(|u| &u.inner),
+                        rust_listener,
+                    )
+                    .await
+                    .map_err(|e| map_ustatus_error("Failed to unregister listener", e))
+            })
+        } else {
+            Err(PyErr::new::<UStatusError, _>("Listener not found"))
+        }
     }
 }
