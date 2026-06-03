@@ -70,7 +70,7 @@ impl RustUListener for PythonListener {
 #[pyclass]
 #[derive(Clone)]
 pub struct UMessage {
-    pub inner: RustUMessage,
+    pub(crate) inner: RustUMessage,
 }
 
 #[pymethods]
@@ -120,7 +120,7 @@ pub struct UUri {
 /// entity ID, and version to create unique identifiers.
 #[pyclass]
 pub struct StaticUriProvider {
-    pub inner: Arc<RustStaticUriProvider>,
+    pub(crate) inner: Arc<RustStaticUriProvider>,
 }
 
 #[pymethods]
@@ -171,7 +171,7 @@ impl StaticUriProvider {
 /// message routing.
 #[pyclass]
 pub struct LocalTransport {
-    pub inner: Arc<RustLocalTransport>,
+    pub(crate) inner: Arc<RustLocalTransport>,
     listeners: Arc<RwLock<HashMap<(RustUUri, Option<RustUUri>), Arc<PythonListener>>>>,
 }
 
