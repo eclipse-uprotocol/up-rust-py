@@ -75,21 +75,34 @@ pub struct UMessage {
 
 #[pymethods]
 impl UMessage {
-    /// Extract string value from the message payload.
+    /// Get the raw payload bytes.
     ///
     /// Returns:
-    ///     str | None: The extracted string if successful, None if the message
-    ///                 doesn't contain a string value.
+    ///     bytes | None: The raw payload, or None if the message has no payload.
+    fn payload(&self) -> Option<Vec<u8>> {
+        self.inner.payload.clone().map(|b| b.to_vec())
+    }
+
+    /// Extract a string value from the message payload.
     ///
-    /// Example:
-    ///     >>> text = message.extract_string()
-    ///     >>> if text:
-    ///     ...     print(f"Received: {text}")
+    /// Returns:
+    ///     str | None: The extracted string if the payload is a protobuf StringValue,
+    ///                 otherwise None.
     fn extract_string(&self) -> PyResult<Option<String>> {
         match self.inner.extract_protobuf::<StringValue>() {
             Ok(value) => Ok(Some(value.value)),
             Err(_) => Ok(None),
         }
+    }
+
+    fn __repr__(&self) -> String {
+        let has_payload = self.inner.payload.is_some();
+        let type_str = self
+            .inner
+            .type_()
+            .map(|t| format!("{:?}", t))
+            .unwrap_or_default();
+        format!("UMessage(type={}, payload={})", type_str, has_payload)
     }
 }
 
