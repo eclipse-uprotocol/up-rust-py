@@ -14,8 +14,9 @@ SPDX-License-Identifier: Apache-2.0
 
 """Type stubs for Zenoh Transport"""
 
-from typing import Callable
-from . import UUri, UMessage
+from typing import Callable, Optional
+
+from . import UMessage, UUri
 
 class UPTransportZenoh:
     """Zenoh-based network transport for uProtocol.
@@ -58,12 +59,14 @@ class UPTransportZenoh:
     def register_listener(
         self,
         source_filter: UUri,
+        sink_filter: Optional[UUri],
         listener: Callable[[UMessage], None],
     ) -> None:
         """Register a listener for messages matching the source filter.
 
         Args:
             source_filter: The URI to listen for messages from
+            sink_filter: The sink address pattern that messages need to match, or None to match messages that do not contain any sink address.
             listener: Python callable that receives UMessage objects
 
         Raises:
@@ -79,12 +82,14 @@ class UPTransportZenoh:
     def unregister_listener(
         self,
         source_filter: UUri,
+        sink_filter: Optional[UUri],
         listener: Callable[[UMessage], None],
     ) -> None:
         """Unregister a listener for the given source filter.
 
         Args:
             source_filter: The URI to stop listening to
+            sink_filter: The sink address pattern that messages need to match, or None to match messages that do not contain any sink address.
             listener: The Python callable that was registered
 
         Raises:

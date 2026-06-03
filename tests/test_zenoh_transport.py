@@ -14,15 +14,17 @@ SPDX-License-Identifier: Apache-2.0
 
 """Tests for Zenoh transport functionality"""
 
-import pytest
 import time
-from threading import Thread, Event
+from threading import Event
+
+import pytest
 
 from up_rust_py import StaticUriProvider
 from up_rust_py.communication import SimplePublisher, UPayload
 
 try:
     from up_rust_py.zenoh_transport import UPTransportZenoh
+
     ZENOH_AVAILABLE = True
 except (ImportError, AttributeError):
     ZENOH_AVAILABLE = False
@@ -40,7 +42,7 @@ class TestZenohTransport:
     def test_create_zenoh_publisher(self):
         """Test creating a publisher with Zenoh transport"""
         transport = UPTransportZenoh.builder("test-vehicle").build()
-        uri_provider = StaticUriProvider("test-vehicle", 0xa34b, 0x01)
+        uri_provider = StaticUriProvider("test-vehicle", 0xA34B, 0x01)
 
         publisher = SimplePublisher(transport, uri_provider)
 
@@ -50,7 +52,7 @@ class TestZenohTransport:
     def test_zenoh_publisher_publish_string_payload(self):
         """Test publishing a string message through Zenoh"""
         transport = UPTransportZenoh.builder("test-vehicle").build()
-        uri_provider = StaticUriProvider("test-vehicle", 0xa34b, 0x01)
+        uri_provider = StaticUriProvider("test-vehicle", 0xA34B, 0x01)
         publisher = SimplePublisher(transport, uri_provider)
 
         payload = UPayload.from_string("Test message")
@@ -62,10 +64,10 @@ class TestZenohTransport:
     def test_zenoh_publisher_publish_bytes_payload(self):
         """Test publishing a bytes message through Zenoh"""
         transport = UPTransportZenoh.builder("test-vehicle").build()
-        uri_provider = StaticUriProvider("test-vehicle", 0xa34b, 0x01)
+        uri_provider = StaticUriProvider("test-vehicle", 0xA34B, 0x01)
         publisher = SimplePublisher(transport, uri_provider)
 
-        payload = UPayload.from_bytes([0x48, 0x65, 0x6c, 0x6c, 0x6f])  # "Hello"
+        payload = UPayload.from_bytes([0x48, 0x65, 0x6C, 0x6C, 0x6F])  # "Hello"
         resource_id = 0x8001
 
         # Should not raise an exception
@@ -74,7 +76,7 @@ class TestZenohTransport:
     def test_zenoh_publisher_publish_none_payload(self):
         """Test publishing without payload through Zenoh"""
         transport = UPTransportZenoh.builder("test-vehicle").build()
-        uri_provider = StaticUriProvider("test-vehicle", 0xa34b, 0x01)
+        uri_provider = StaticUriProvider("test-vehicle", 0xA34B, 0x01)
         publisher = SimplePublisher(transport, uri_provider)
 
         resource_id = 0x8001
@@ -82,28 +84,53 @@ class TestZenohTransport:
         # Should not raise an exception
         publisher.publish(resource_id, None)
 
-    def test_zenoh_listener_registration(self):
+    def test_zenoh_register_listener(self):
         """Test registering a listener with Zenoh transport"""
         transport = UPTransportZenoh.builder("test-vehicle").build()
-        uri_provider = StaticUriProvider("test-vehicle", 0xa34b, 0x01)
-
-        received_messages = []
+        uri_provider = StaticUriProvider("test-vehicle", 0xA34B, 0x01)
 
         def listener(msg):
-            text = msg.extract_string()
-            if text:
-                received_messages.append(text)
+            pass
 
         resource_id = 0x8001
         source_uri = uri_provider.get_resource_uri(resource_id)
 
         # Should not raise an exception
-        transport.register_listener(source_uri, listener)
+        transport.register_listener(source_uri, None, listener)
+
+    def test_zenoh_register_and_unregister_listener(self):
+        """Test registering and unregistering a listener with Zenoh"""
+        transport = UPTransportZenoh.builder("test-vehicle").build()
+        uri_provider = StaticUriProvider("test-vehicle", 0xA34B, 0x01)
+
+        def listener(msg):
+            pass
+
+        resource_id = 0x8001
+        source_uri = uri_provider.get_resource_uri(resource_id)
+
+        transport.register_listener(source_uri, None, listener)
+        # Should not raise an exception
+        transport.unregister_listener(source_uri, None, listener)
+
+    def test_zenoh_unregister_nonexistent_listener(self):
+        """Test unregistering a listener that was never registered"""
+        transport = UPTransportZenoh.builder("test-vehicle").build()
+        uri_provider = StaticUriProvider("test-vehicle", 0xA34B, 0x01)
+
+        def listener(msg):
+            pass
+
+        resource_id = 0x8001
+        source_uri = uri_provider.get_resource_uri(resource_id)
+
+        with pytest.raises(Exception):
+            transport.unregister_listener(source_uri, None, listener)
 
     def test_zenoh_pubsub_integration(self):
         """Test full publish-subscribe flow with Zenoh"""
         authority = "test-vehicle"
-        entity_id = 0xa34b
+        entity_id = 0xA34B
         version = 0x01
         resource_id = 0x8001
 
@@ -120,9 +147,9 @@ class TestZenohTransport:
                 received_messages.append(text)
                 message_received.set()
 
-        # Register listener
+        # Register listener with sink_filter=None
         source_uri = sub_uri_provider.get_resource_uri(resource_id)
-        sub_transport.register_listener(source_uri, listener)
+        sub_transport.register_listener(source_uri, None, listener)
 
         # Give time for listener to be ready
         time.sleep(0.5)
@@ -139,6 +166,9 @@ class TestZenohTransport:
 
         # Wait for message (with timeout)
         received = message_received.wait(timeout=2.0)
+
+        # Cleanup
+        sub_transport.unregister_listener(source_uri, None, listener)
 
         # Note: This test may fail if Zenoh networking isn't properly set up
         # It's more of an integration test than a unit test
@@ -159,6 +189,13 @@ class TestZenohBuilder:
         transport = builder.build()
         assert transport is not None
 
+    def test_builder_different_authorities(self):
+        """Test building transports with different authority names"""
+        transport_a = UPTransportZenoh.builder("vehicle-alpha").build()
+        transport_b = UPTransportZenoh.builder("vehicle-beta").build()
+        assert transport_a is not None
+        assert transport_b is not None
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     pytest.main([__file__, "-v"])
