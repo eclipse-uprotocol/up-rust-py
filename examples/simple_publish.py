@@ -13,18 +13,16 @@ SPDX-License-Identifier: Apache-2.0
 """
 
 from up_rust_py import StaticUriProvider
-from up_rust_py.communication import SimplePublisher, UPayload
+from up_rust_py.communication import SimplePublisher, UMessage, UPayload
 from up_rust_py.local_transport import LocalTransport
 
 ORIGIN_RESOURCE_ID = 0xB4C1
 
 
-def console_printer(msg):
+def console_printer(msg: UMessage):
     text = msg.extract_string()
     bytes = msg.payload()
-    print(type(bytes))
-    print(bytes)
-    print(f"  payload bytes: {msg.payload()}")
+    print(f"  payload bytes: {bytes}")
     if text:
         print(f"  received: {text}")
 

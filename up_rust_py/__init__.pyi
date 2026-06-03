@@ -22,6 +22,7 @@ class UStatusError(Exception):
         code: The symbolic UCode value name (for example, "ALREADY_EXISTS").
         message: The status message reported by the transport.
     """
+
     code: str
     message: str
     ...
@@ -35,6 +36,7 @@ class RegistrationError(Exception):
         message: Human-readable registration error message.
         code: Optional symbolic UCode name when available.
     """
+
     kind: str
     message: str
     code: str
@@ -44,6 +46,7 @@ class UUri:
     """
     UUri Class
     """
+
     ...
 
 class StaticUriProvider:
@@ -120,5 +123,12 @@ class UMessage:
             ...     print(f"Received: {text}")
         """
         ...
+
+    def payload(self) -> Optional[bytes]:
+        """Get the raw payload bytes
+
+        Returns:
+            bytes | None: The raw payload, or None if the message has no payload.
+        """
 
 __version__: str
