@@ -142,26 +142,28 @@ class TestLocalTransport:
         """Test registering a listener"""
         transport = LocalTransport()
         provider = StaticUriProvider("test-vehicle", 0x1234, 0x01)
+        resource_id = 0x8001
+        uuri = provider.get_resource_uri(resource_id)
 
         def listener(msg):
             pass
 
         # Should not raise exception
-        transport.register_listener(provider, 0x8001, listener)
+        transport.register_listener(uuri, None, listener)
 
     def test_unregister_listener(self):
         """Test unregistering a listener"""
         transport = LocalTransport()
         provider = StaticUriProvider("test-vehicle", 0x1234, 0x01)
+        resource_id = 0x8001
+        uuri = provider.get_resource_uri(resource_id)
 
         def listener(msg):
             pass
 
-        transport.register_listener(provider, 0x8001, listener)
-        try:
-            transport.unregister_listener(provider, 0x8001, listener)
-        except Exception:
-            pass  # Expected to potentially fail
+        transport.register_listener(uuri, None, listener)
+        # This should also not raise exception
+        transport.unregister_listener(uuri, None, listener)
 
 
 def test_version():
