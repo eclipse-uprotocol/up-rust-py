@@ -71,23 +71,22 @@ class LocalTransport:
 
     def unregister_listener(
         self,
-        uri_provider: StaticUriProvider,
-        resource_id: int,
-        callback: Callable[[UMessage], None],
+        source_filter: UUri,
+        sink_filter: Optional[UUri],
+        listener: Callable[[UMessage], None],
     ) -> None:
         """
-        Unregister a previously registered listener.
+        Deregisters a message listener.
+
+        The listener will no longer be called for any (matching) messages after this function has
+        returned successfully.
 
         Args:
-            uri_provider: The URI provider used during registration.
-            resource_id: The resource ID to stop listening to.
-            callback: The same Python function that was registered.
+            source_filter: The _source_ address pattern that the listener had been registered for.
+            sink_filter: The _sink_ address pattern that the listener had been registered for.
+            listener: The listener to unregister.
 
         Raises:
             UStatusError: If unregistration fails or listener not found.
-
-        Note:
-            Currently may fail due to listener instance comparison issues.
-            Consider letting listeners be cleaned up automatically.
         """
         ...
