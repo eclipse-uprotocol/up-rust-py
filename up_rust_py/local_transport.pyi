@@ -1,3 +1,5 @@
+from up_rust_py import UUri
+
 """
 SPDX-FileCopyrightText: 2026 Contributors to the Eclipse Foundation
 
@@ -12,9 +14,9 @@ terms of the Apache License Version 2.0 which is available at
 SPDX-License-Identifier: Apache-2.0
 """
 
-from . import StaticUriProvider, UMessage, UStatusError
+from typing import Callable, Optional
 
-from typing import Callable
+from . import StaticUriProvider, UMessage, UStatusError
 
 class LocalTransport:
     """
@@ -40,17 +42,20 @@ class LocalTransport:
 
     def register_listener(
         self,
-        uri_provider: StaticUriProvider,
-        resource_id: int,
-        callback: Callable[[UMessage], None]
+        source_filter: UUri,
+        sink_filter: Optional[UUri],
+        listener: Callable[[UMessage], None],
     ) -> None:
         """
-        Register a listener callback for a specific resource.
+        Registers a listener to be called for messages.
+
+        The listener will be invoked for each message that matches the given source and sink filter patterns
+        according to the rules defined by the [UUri specification](https://github.com/eclipse-uprotocol/up-spec/blob/v1.6.0-alpha.7/basics/uri.adoc).
 
         Args:
-            uri_provider: The URI provider identifying the entity.
-            resource_id: The resource ID to listen to (0 to 65535).
-            callback: A Python function that accepts a UMessage parameter.
+            source_filter: The URI provider identifying the entity.
+            sink_filter: The resource ID to listen to (0 to 65535).
+            listener: A Python function that accepts a UMessage parameter.
                         Will be called when messages arrive.
 
         Raises:
@@ -68,7 +73,7 @@ class LocalTransport:
         self,
         uri_provider: StaticUriProvider,
         resource_id: int,
-        callback: Callable[[UMessage], None]
+        callback: Callable[[UMessage], None],
     ) -> None:
         """
         Unregister a previously registered listener.

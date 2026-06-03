@@ -31,13 +31,17 @@ def main():
     # Create URI provider
     uri_provider = StaticUriProvider("my-vehicle", 0xA34B, 0x01)
 
+    uuri = uri_provider.get_resource_uri(ORIGIN_RESOURCE_ID)
+
+    print(uuri)
+
     # Create local transport
     transport = LocalTransport()
 
     # Register listener
     print("Registering listener...")
     try:
-        transport.register_listener(uri_provider, ORIGIN_RESOURCE_ID, console_printer)
+        transport.register_listener(uuri, None, console_printer)
     except UStatusError as e:
         print(f"Error registering listener: {e}")
 

@@ -181,38 +181,40 @@ impl LocalTransport {
         })
     }
 
-    /// Register a listener callback for a specific resource.
+    /// Registers a listener to be called for messages.
     ///
-    /// Args:
-    ///     uri_provider (StaticUriProvider): The URI provider identifying the entity.
-    ///     resource_id (int): The resource ID to listen to (0 to 65535).
-    ///     callback (callable): A Python function that accepts a UMessage parameter.
-    ///                         Will be called when messages arrive.
+    /// The listener will be invoked for each message that matches the given source and sink filter patterns
+    /// according to the rules defined by the [UUri specification](https://github.com/eclipse-uprotocol/up-spec/blob/v1.6.0-alpha.7/basics/uri.adoc).
     ///
-    /// Raises:
-    ///     UStatusError: If registration fails.
+    /// # Arguments
     ///
-    /// Example:
+    /// * `source_filter` - The _source_ address pattern that messages need to match.
+    /// * `sink_filter` - The _sink_ address pattern that messages need to match,
+    ///                   or `None` to match messages that do not contain any sink address.
+    ///
+    /// # Raises:
+    ///     UStatusError: If the listener could not be registered.
+    ///
+    /// # Example:
     ///     >>> def my_handler(msg: UMessage):
-    ///     ...     print(msg.extract_string())
-    ///     >>> transport.register_listener(uri_provider, 0xb4c1, my_handler)
-    #[pyo3(signature = (uri_provider, resource_id, callback))]
+    ///     ...     print(msg)
+    ///     >>> transport.register_listener(source_pattern, sink_pattern, my_handler)
+    #[pyo3(signature = (source_filter, sink_filter, listener))]
     fn register_listener(
         &mut self,
         py: Python<'_>,
-        uri_provider: &StaticUriProvider,
-        resource_id: u16,
-        callback: PyObject,
+        source_filter: &UUri,
+        sink_filter: Option<&UUri>,
+        listener: PyObject,
     ) -> PyResult<()> {
-        let listener = Arc::new(PythonListener {
-            callback: callback.clone_ref(py),
+        let rust_listener = Arc::new(PythonListener {
+            callback: listener.clone_ref(py),
         });
-
-        let uri = uri_provider.inner.get_resource_uri(resource_id);
+        let rust_sink_filter = sink_filter.map(|uuri| &uuri.inner);
 
         get_runtime().block_on(async {
             self.inner
-                .register_listener(&uri, None, listener)
+                .register_listener(&source_filter.inner, rust_sink_filter, rust_listener)
                 .await
                 .map_err(|e| map_ustatus_error("Failed to register listener", e))
         })
@@ -220,15 +222,16 @@ impl LocalTransport {
 
     /// Unregister a previously registered listener.
     ///
-    /// Args:
+    /// # Arguments
+    ///
     ///     uri_provider (StaticUriProvider): The URI provider used during registration.
     ///     resource_id (int): The resource ID to stop listening to.
     ///     callback (callable): The same Python function that was registered.
     ///
-    /// Raises:
+    /// # Raises:
     ///     UStatusError: If unregistration fails or listener not found.
     ///
-    /// Note:
+    /// # Note:
     ///     Currently may fail due to listener instance comparison issues.
     ///     Consider letting listeners be cleaned up automatically.
     #[pyo3(signature = (uri_provider, resource_id, callback))]
