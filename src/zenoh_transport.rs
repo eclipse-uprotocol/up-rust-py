@@ -16,11 +16,13 @@
 //! This module provides Python bindings for the up-transport-zenoh-rust implementation,
 //! allowing Python applications to use Zenoh as a network transport for uProtocol.
 
-use crate::communication::get_runtime;
+use crate::{communication::get_runtime, local_transport::UUri};
 
 use pyo3::exceptions::PyException;
 use pyo3::prelude::*;
-use std::sync::Arc;
+use std::{collections::HashMap, sync::Arc};
+use tokio::sync::RwLock;
+use up_rust::UUri as RustUUri;
 use up_rust::{UListener, UMessage, UTransport};
 use up_transport_zenoh::{UPTransportZenoh as RustUPTransportZenoh, zenoh_config};
 
@@ -32,6 +34,7 @@ use up_transport_zenoh::{UPTransportZenoh as RustUPTransportZenoh, zenoh_config}
 #[pyclass(name = "UPTransportZenoh")]
 pub struct UPTransportZenoh {
     pub(crate) transport: Arc<RustUPTransportZenoh>,
+    listeners: Arc<RwLock<HashMap<(RustUUri, Option<RustUUri>), Arc<PythonListener>>>>,
 }
 
 #[pymethods]
@@ -99,23 +102,32 @@ impl UPTransportZenoh {
     ///
     ///     transport.register_listener(source_uri, handle_message)
     ///     ```
+    #[pyo3(signature = (source_filter, sink_filter, listener))]
     fn register_listener(
-        &self,
-        source_filter: crate::local_transport::UUri,
+        &mut self,
+        py: Python<'_>,
+        source_filter: &UUri,
+        sink_filter: Option<&UUri>,
         listener: PyObject,
     ) -> PyResult<()> {
-        let rust_listener = Arc::new(PythonListener::new(listener));
-        let transport = self.transport.clone();
-        let rust_uri = source_filter.inner.clone();
+        let rust_listener = Arc::new(PythonListener {
+            callback: listener.clone_ref(py),
+        });
+        let key = (
+            source_filter.inner.clone(),
+            sink_filter.map(|u| u.inner.clone()),
+        );
+        self.listeners
+            .blocking_write()
+            .insert(key, rust_listener.clone());
+        let rust_sink_filter = sink_filter.map(|uuri| &uuri.inner);
 
-        get_runtime()
-            .block_on(async move {
-                transport
-                    .as_ref()
-                    .register_listener(&rust_uri, None, rust_listener)
-                    .await
-            })
-            .map_err(|e| PyException::new_err(format!("Failed to register listener: {e}")))
+        get_runtime().block_on(async {
+            self.transport
+                .register_listener(&source_filter.inner, rust_sink_filter, rust_listener)
+                .await
+                .map_err(|e| PyException::new_err(format!("Failed to register listener: {e}")))
+        })
     }
 
     /// Unregister a listener for the given source filter
@@ -138,23 +150,35 @@ impl UPTransportZenoh {
     ///     ```python
     ///     transport.unregister_listener(source_uri, handle_message)
     ///     ```
+    #[pyo3(signature = (source_filter, sink_filter, listener))]
     fn unregister_listener(
-        &self,
-        source_filter: crate::local_transport::UUri,
+        &mut self,
+        py: Python<'_>,
+        source_filter: &UUri,
+        sink_filter: Option<&UUri>,
         listener: PyObject,
     ) -> PyResult<()> {
-        let rust_listener = Arc::new(PythonListener::new(listener));
-        let transport = self.transport.clone();
-        let rust_uri = source_filter.inner.clone();
-
-        get_runtime()
-            .block_on(async move {
-                transport
-                    .as_ref()
-                    .unregister_listener(&rust_uri, None, rust_listener)
+        let _ = (py, listener);
+        let key = (
+            source_filter.inner.clone(),
+            sink_filter.map(|u| u.inner.clone()),
+        );
+        if let Some(rust_listener) = self.listeners.blocking_write().remove(&key) {
+            get_runtime().block_on(async {
+                self.transport
+                    .unregister_listener(
+                        &source_filter.inner,
+                        sink_filter.map(|u| &u.inner),
+                        rust_listener,
+                    )
                     .await
+                    .map_err(|e| {
+                        PyException::new_err(format!("Failed to unregister listener: {e}"))
+                    })
             })
-            .map_err(|e| PyException::new_err(format!("Failed to unregister listener: {e}")))
+        } else {
+            Err(PyException::new_err("Listener not found"))
+        }
     }
 }
 
@@ -196,6 +220,7 @@ impl UPTransportZenohBuilder {
 
         Ok(UPTransportZenoh {
             transport: Arc::new(transport),
+            listeners: Arc::new(RwLock::new(HashMap::new())),
         })
     }
 }
@@ -203,12 +228,6 @@ impl UPTransportZenohBuilder {
 /// Bridges Python callable to Rust UListener trait
 struct PythonListener {
     callback: PyObject,
-}
-
-impl PythonListener {
-    fn new(callback: PyObject) -> Self {
-        Self { callback }
-    }
 }
 
 #[async_trait::async_trait]
