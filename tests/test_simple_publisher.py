@@ -95,7 +95,7 @@ class TestUPayload:
 
     def test_payload_from_bytes(self):
         """Test creating payload from bytes"""
-        payload = UPayload.from_bytes([0x48, 0x65, 0x6c, 0x6c, 0x6f])
+        payload = UPayload.from_bytes([0x48, 0x65, 0x6C, 0x6C, 0x6F])
         assert payload is not None
 
     def test_payload_from_empty_string(self):
@@ -158,8 +158,6 @@ class TestLocalTransport:
             pass
 
         transport.register_listener(provider, 0x8001, listener)
-        # Note: unregister may not work due to Arc comparison issues
-        # Just test it doesn't crash
         try:
             transport.unregister_listener(provider, 0x8001, listener)
         except Exception:
@@ -174,5 +172,5 @@ def test_version():
     assert up_rust_py.__version__ is not None
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     pytest.main([__file__, "-v"])
