@@ -10,28 +10,18 @@ This repository provides Python bindings for the [Eclipse uProtocol Rust](https:
 - 🐍 **Pythonic API**: Easy-to-use interfaces that feel natural in Python
 - ⚡ **Async Ready**: Built on Tokio async runtime for efficient I/O operations
 
-**Important**: The PyPI wheel includes only the base features. For transport protocols like Zenoh, you need to either:
+## Build & Install
 
-1. **Build from source using virtualenv**:
+To build the `up-rust-py`, you need to install **uv** (python project manager) and **rust toolchain**. Follow this [link](https://docs.astral.sh/uv/getting-started/installation/) to install uv and this [link](https://rust-lang.org/tools/install/) to install rust toolchain.
 
-```bash
-# create virtualenv
-virtualenv up-rust-py
-# activate virtualenv
-source up-rust-py/bin/activate
-# install required dep to build
-pip install maturin
-git clone https://github.com/eclipse-uprotocol/up-rust-py.git
-maturin build --features zenoh
-# To build with zenoh
-maturin build --features zenoh
-```
-
-2. **Build from source using uv**
+**Build from source using uv**
 
 ```bash
+# Clone the repository
 git clone https://github.com/eclipse-uprotocol/up-rust-py.git
+cd up-rust-py
 uv sync
+
 uv run maturin build
 # To build with zenoh
 uv run maturin build --features zenoh
@@ -61,12 +51,7 @@ uv run examples/simple_zenoh_subscriber.py
 
 ## Development
 
-### Building from Source
-
-Requirements:
-- Python 3.10+
-- Rust toolchain (for building)
-- uv or virtualenv (optional but recommended)
+To build `up-rust-py` in development mode, you need to run the following commands.  
 
 ```bash
 # Clone the repository
