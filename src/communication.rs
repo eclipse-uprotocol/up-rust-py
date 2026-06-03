@@ -225,17 +225,12 @@ struct PythonNotificationListener {
 #[async_trait::async_trait]
 impl UListener for PythonNotificationListener {
     async fn on_receive(&self, msg: RustUMessage) {
-        let callback = Python::with_gil(|py| self.callback.clone_ref(py));
-        tokio::task::spawn_blocking(move || {
-            Python::with_gil(|py| {
-                let py_msg = crate::local_transport::UMessage { inner: msg };
-                if let Err(e) = callback.call1(py, (py_msg,)) {
-                    eprintln!("Error calling Python notification callback: {:?}", e);
-                }
-            });
-        })
-        .await
-        .unwrap_or_else(|e| eprintln!("Notification listener task panicked: {:?}", e));
+        Python::with_gil(|py| {
+            let py_msg = crate::local_transport::UMessage { inner: msg };
+            if let Err(e) = self.callback.call1(py, (py_msg,)) {
+                eprintln!("Error calling Python notification callback: {:?}", e);
+            }
+        });
     }
 }
 

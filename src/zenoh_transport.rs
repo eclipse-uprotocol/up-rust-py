@@ -214,16 +214,12 @@ impl PythonListener {
 #[async_trait::async_trait]
 impl UListener for PythonListener {
     async fn on_receive(&self, msg: UMessage) {
-        let callback = Python::with_gil(|py| self.callback.clone_ref(py));
-        tokio::task::spawn_blocking(move || {
-            Python::with_gil(|py| {
-                let py_msg = crate::local_transport::UMessage { inner: msg };
-                if let Err(e) = callback.call1(py, (py_msg,)) {
-                    eprintln!("Error calling Python listener: {:?}", e);
-                }
-            });
-        })
-        .await
-        .unwrap_or_else(|e| eprintln!("Listener task panicked: {:?}", e));
+        Python::with_gil(|py| {
+            let py_msg = crate::local_transport::UMessage { inner: msg };
+
+            if let Err(e) = self.callback.call1(py, (py_msg,)) {
+                eprintln!("Error calling Python Zenoh listener: {:?}", e);
+            }
+        });
     }
 }
