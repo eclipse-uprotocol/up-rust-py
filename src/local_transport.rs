@@ -12,6 +12,7 @@
  ********************************************************************************/
 
 use crate::communication::get_runtime;
+use crate::uattributes::UAttributes;
 
 use tokio::sync::RwLock;
 use up_rust::UUri as RustUUri;
@@ -75,6 +76,13 @@ pub struct UMessage {
 
 #[pymethods]
 impl UMessage {
+    /// Get the message attributes.
+    #[getter]
+    fn attributes(&self) -> Option<UAttributes> {
+        self.inner.attributes.as_ref().map(|attr| UAttributes {
+            inner: attr.clone(),
+        })
+    }
     /// Get the raw payload bytes.
     ///
     /// Returns:

@@ -13,6 +13,7 @@
 
 pub mod communication;
 pub mod local_transport;
+pub mod uattributes;
 
 #[cfg(feature = "zenoh")]
 pub mod zenoh_transport;
