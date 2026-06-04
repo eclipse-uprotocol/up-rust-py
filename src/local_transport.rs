@@ -77,7 +77,6 @@ pub struct UMessage {
 #[pymethods]
 impl UMessage {
     /// Get the message attributes.
-    #[getter]
     fn get_attributes(&self) -> Option<UAttributes> {
         self.inner.attributes.as_ref().map(|attr| UAttributes {
             inner: attr.clone(),

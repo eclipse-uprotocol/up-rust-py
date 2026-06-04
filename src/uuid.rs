@@ -22,12 +22,10 @@ pub struct UUID {
 
 #[pymethods]
 impl UUID {
-    #[getter]
     fn get_msb(&self) -> u64 {
         self.inner.msb
     }
 
-    #[getter]
     fn get_lsb(&self) -> u64 {
         self.inner.lsb
     }
