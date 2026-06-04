@@ -14,6 +14,8 @@
 pub mod communication;
 pub mod local_transport;
 pub mod uattributes;
+pub mod ucode;
+pub mod uuid;
 
 #[cfg(feature = "zenoh")]
 pub mod zenoh_transport;
@@ -22,6 +24,13 @@ use pyo3::prelude::*;
 
 use communication::{RegistrationError, SimpleNotifier, SimplePublisher, UPayload};
 use local_transport::{LocalTransport, StaticUriProvider, UMessage, UStatusError};
+
+use crate::{
+    local_transport::UUri,
+    uattributes::{UAttributes, UMessageType, UPayloadFormat, UPriority},
+    ucode::UCode,
+    uuid::UUID,
+};
 
 #[pymodule]
 fn up_rust_py(m: &Bound<'_, PyModule>) -> PyResult<()> {
@@ -46,6 +55,13 @@ fn up_rust_py(m: &Bound<'_, PyModule>) -> PyResult<()> {
     // Add top-level classes
     m.add_class::<UMessage>()?;
     m.add_class::<StaticUriProvider>()?;
+    m.add_class::<UAttributes>()?;
+    m.add_class::<UUID>()?;
+    m.add_class::<UMessageType>()?;
+    m.add_class::<UUri>()?;
+    m.add_class::<UPriority>()?;
+    m.add_class::<UCode>()?;
+    m.add_class::<UPayloadFormat>()?;
     m.add("UStatusError", py.get_type::<UStatusError>())?;
     m.add("RegistrationError", py.get_type::<RegistrationError>())?;
 

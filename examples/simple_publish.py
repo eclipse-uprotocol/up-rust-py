@@ -21,10 +21,18 @@ ORIGIN_RESOURCE_ID = 0xB4C1
 
 def console_printer(msg: UMessage):
     text = msg.extract_string()
-    bytes = msg.payload()
-    print(f"  payload bytes: {bytes}")
     if text:
         print(f"  received: {text}")
+    bytes = msg.get_payload()
+    if bytes:
+        print(f"  payload bytes: {bytes}")
+
+    attributes = msg.get_attributes()
+    if attributes:
+        id = attributes.get_id()
+        if id:
+            lsb = id.get_lsb()
+            print(f"lsb: {lsb}")
 
 
 def main():

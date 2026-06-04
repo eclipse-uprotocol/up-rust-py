@@ -124,11 +124,80 @@ class UMessage:
         """
         ...
 
-    def payload(self) -> Optional[bytes]:
+    def get_payload(self) -> Optional[bytes]:
         """Get the raw payload bytes
 
         Returns:
             bytes | None: The raw payload, or None if the message has no payload.
         """
+
+    # def get_attributes(self) -> Optional[int]:
+    #     """Get the attributes of UMessage"""
+    #     ...
+
+# class UUID:
+#     """Represents UUID"""
+#     def get_msb(self) -> int:
+#         """return msb"""
+#         ...
+#     def get_lsb(self) -> int:
+#         """return lsb"""
+#         ...
+
+# # TODO(Sachin): I think I should probably add function to reterive the enum
+# class UMessageType:
+#     """Represents UMessageType"""
+
+# class UPriority:
+#     """Represents UPriority"""
+
+# class UCode:
+#     """Represents UCode"""
+
+# class UPayloadFormat:
+#     """Represents UPayloadFormat"""
+
+# class UAttributes:
+#     """Represents UAttributes"""
+#     def get_id(self) -> Optional[UUID]:
+#         """returns the UUID"""
+#         ...
+
+#     def get_type_(self) -> Optional[UMessageType]:
+#         """return type_"""
+#         ...
+
+#     def get_source(self) -> Optional[UUri]:
+#         """return source"""
+#         ...
+
+#     def get_sink(self) -> Optional[UUri]:
+#         """return sink"""
+#         ...
+
+#     def get_priority(self) -> Optional[UPriority]:
+#         """return priority"""
+#         ...
+
+#     def get_ttl(self) -> int:
+#         """return ttl"""
+
+#     def get_permission_level(self) -> int:
+#         """return permission level"""
+
+#     def get_commstatus(self) -> UCode:
+#         """retun commstatus"""
+
+#     def get_reqid(self) -> Optional[UUID]:
+#         """return reqid"""
+
+#     def get_token(self) -> str:
+#         """return token"""
+
+#     def get_traceparent(self) -> str:
+#         """return traceparent"""
+
+#     def get_payload_format(self) -> Optional[UPayloadFormat]:
+#         """return payload format"""
 
 __version__: str

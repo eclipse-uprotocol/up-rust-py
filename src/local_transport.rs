@@ -78,7 +78,7 @@ pub struct UMessage {
 impl UMessage {
     /// Get the message attributes.
     #[getter]
-    fn attributes(&self) -> Option<UAttributes> {
+    fn get_attributes(&self) -> Option<UAttributes> {
         self.inner.attributes.as_ref().map(|attr| UAttributes {
             inner: attr.clone(),
         })
@@ -87,7 +87,7 @@ impl UMessage {
     ///
     /// Returns:
     ///     bytes | None: The raw payload, or None if the message has no payload.
-    fn payload(&self) -> Option<Vec<u8>> {
+    fn get_payload(&self) -> Option<Vec<u8>> {
         self.inner.payload.clone().map(|b| b.to_vec())
     }
 
