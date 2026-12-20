@@ -48,7 +48,7 @@ def main():
     print("\n3. Registering listener...")
     resource_id = 0x8001
     transport.register_listener(
-        uri_provider.get_resource_uri(resource_id), message_handler
+        uri_provider.get_resource_uri(resource_id), None, message_handler
     )
     print(f"   ✓ Listener registered for resource ID: {hex(resource_id)}")
 

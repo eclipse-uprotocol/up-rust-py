@@ -13,12 +13,10 @@ SPDX-License-Identifier: Apache-2.0
 """
 
 from up_rust_py import communication as _communication
-from up_rust_py import UMessage as _UMessage
 
 SimplePublisher = _communication.SimplePublisher
 SimpleNotifier = _communication.SimpleNotifier
 UPayload = _communication.UPayload
 RegistrationError = _communication.RegistrationError
-UMessage = _UMessage
 
-__all__ = ['SimplePublisher', 'SimpleNotifier', 'UPayload', 'RegistrationError', 'UMessage']
+__all__ = ['RegistrationError', 'SimpleNotifier', 'SimplePublisher', 'UPayload']
