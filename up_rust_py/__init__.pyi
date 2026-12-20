@@ -118,18 +118,45 @@ class UUID:
     def get_lsb(self) -> int:
         """return lsb"""
 
-# TODO(Sachin): I think I should probably add function to reterive the enum
 class UMessageType:
     """Represents UMessageType"""
 
+    UNSPECIFIED: UMessageType
+    PUBLISH: UMessageType
+    REQUEST: UMessageType
+    RESPONSE: UMessageType
+    NOTIFICATION: UMessageType
+    def __int__(self) -> int: ...
+
 class UPriority:
     """Represents UPriority"""
+
+    UNSPECIFIED: UPriority
+    CS0: UPriority
+    CS1: UPriority
+    CS2: UPriority
+    CS3: UPriority
+    CS4: UPriority
+    CS5: UPriority
+    CS6: UPriority
+    def __int__(self) -> int: ...
 
 class UCode:
     """Represents UCode"""
 
 class UPayloadFormat:
     """Represents UPayloadFormat"""
+
+    UNSPECIFIED: UPayloadFormat
+    PROTOBUF_WRAPPED_IN_ANY: UPayloadFormat
+    PROTOBUF: UPayloadFormat
+    JSON: UPayloadFormat
+    SOMEIP: UPayloadFormat
+    SOMEIP_TLV: UPayloadFormat
+    RAW: UPayloadFormat
+    TEXT: UPayloadFormat
+    SHM: UPayloadFormat
+    def __int__(self) -> int: ...
 
 class UAttributes:
     """Represents UAttributes"""
@@ -148,13 +175,13 @@ class UAttributes:
     def get_priority(self) -> UPriority | None:
         """return priority"""
 
-    def get_ttl(self) -> int:
+    def get_ttl(self) -> int | None:
         """return ttl"""
 
-    def get_permission_level(self) -> int:
+    def get_permission_level(self) -> int | None:
         """return permission level"""
 
-    def get_commstatus(self) -> UCode:
+    def get_commstatus(self) -> UCode | None:
         """retun commstatus"""
 
     def get_reqid(self) -> UUID | None:
@@ -163,7 +190,7 @@ class UAttributes:
     def get_token(self) -> str:
         """return token"""
 
-    def get_traceparent(self) -> str:
+    def get_traceparent(self) -> str | None:
         """return traceparent"""
 
     def get_payload_format(self) -> UPayloadFormat | None:

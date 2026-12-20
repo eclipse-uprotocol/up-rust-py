@@ -37,11 +37,7 @@ impl UAttributes {
     }
 
     fn get_type_(&self) -> Option<UMessageType> {
-        self.inner
-            .type_
-            .enum_value()
-            .ok()
-            .map(|rust_type_| UMessageType { inner: rust_type_ })
+        self.inner.type_.enum_value().ok().map(Into::into)
     }
 
     fn get_source(&self) -> Option<UUri> {
@@ -57,13 +53,7 @@ impl UAttributes {
     }
 
     fn get_priority(&self) -> Option<UPriority> {
-        self.inner
-            .priority
-            .enum_value()
-            .ok()
-            .map(|rust_priority| UPriority {
-                inner: rust_priority,
-            })
+        self.inner.priority.enum_value().ok().map(Into::into)
     }
 
     fn get_ttl(&self) -> Option<u32> {
@@ -77,9 +67,7 @@ impl UAttributes {
     fn get_commstatus(&self) -> Option<UCode> {
         self.inner
             .commstatus
-            .unwrap()
-            .enum_value()
-            .ok()
+            .and_then(|c| c.enum_value().ok())
             .map(|rust_commstatus| UCode {
                 _inner: rust_commstatus,
             })
@@ -100,46 +88,102 @@ impl UAttributes {
     }
 
     fn get_payload_format(&self) -> Option<UPayloadFormat> {
-        self.inner
-            .payload_format
-            .enum_value()
-            .ok()
-            .map(|rust_payload_format| UPayloadFormat {
-                inner: rust_payload_format,
-            })
+        self.inner.payload_format.enum_value().ok().map(Into::into)
     }
 }
 
-#[pyclass(from_py_object, name = "UMessageType")]
-#[derive(Clone)]
-pub struct UMessageType {
-    pub(crate) inner: RustUMessageType,
+#[pyclass(from_py_object, eq, eq_int, name = "UMessageType")]
+#[derive(Clone, Copy, PartialEq)]
+pub enum UMessageType {
+    UNSPECIFIED = 0,
+    PUBLISH = 1,
+    REQUEST = 2,
+    RESPONSE = 3,
+    NOTIFICATION = 4,
+}
+impl From<RustUMessageType> for UMessageType {
+    fn from(t: RustUMessageType) -> Self {
+        match t {
+            RustUMessageType::UMESSAGE_TYPE_UNSPECIFIED => Self::UNSPECIFIED,
+            RustUMessageType::UMESSAGE_TYPE_PUBLISH => Self::PUBLISH,
+            RustUMessageType::UMESSAGE_TYPE_REQUEST => Self::REQUEST,
+            RustUMessageType::UMESSAGE_TYPE_RESPONSE => Self::RESPONSE,
+            RustUMessageType::UMESSAGE_TYPE_NOTIFICATION => Self::NOTIFICATION,
+        }
+    }
 }
 
-// TODO(Sachin): Handle the parsing of enum
-// impl UMessageType {
-//     fn get_enum(&self) {
-//         let my_enum = self.inner;
-//         match my_enum {
-//             RustUMessageType::UMESSAGE_TYPE_NOTIFICATION
-//         }
-//     }
-// }
-
-#[pyclass(from_py_object, name = "UPriority")]
-#[derive(Clone)]
-pub struct UPriority {
-    pub(crate) inner: RustUPriority,
+impl From<RustUPayloadFormat> for UPayloadFormat {
+    fn from(f: RustUPayloadFormat) -> Self {
+        match f {
+            RustUPayloadFormat::UPAYLOAD_FORMAT_UNSPECIFIED => Self::UNSPECIFIED,
+            RustUPayloadFormat::UPAYLOAD_FORMAT_PROTOBUF_WRAPPED_IN_ANY => {
+                Self::PROTOBUF_WRAPPED_IN_ANY
+            }
+            RustUPayloadFormat::UPAYLOAD_FORMAT_PROTOBUF => Self::PROTOBUF,
+            RustUPayloadFormat::UPAYLOAD_FORMAT_JSON => Self::JSON,
+            RustUPayloadFormat::UPAYLOAD_FORMAT_SOMEIP => Self::SOMEIP,
+            RustUPayloadFormat::UPAYLOAD_FORMAT_SOMEIP_TLV => Self::SOMEIP_TLV,
+            RustUPayloadFormat::UPAYLOAD_FORMAT_RAW => Self::RAW,
+            RustUPayloadFormat::UPAYLOAD_FORMAT_TEXT => Self::TEXT,
+            RustUPayloadFormat::UPAYLOAD_FORMAT_SHM => Self::SHM,
+        }
+    }
 }
 
-// TODO(Sachin): Handle the parsing of enum
-impl UPriority {}
-
-#[pyclass(from_py_object, name = "UPayloadFormat")]
-#[derive(Clone)]
-pub struct UPayloadFormat {
-    pub(crate) inner: RustUPayloadFormat,
+#[pyclass(from_py_object, eq, eq_int, name = "UPriority")]
+#[derive(Clone, Copy, PartialEq)]
+pub enum UPriority {
+    UNSPECIFIED = 0,
+    CS0 = 1,
+    CS1 = 2,
+    CS2 = 3,
+    CS3 = 4,
+    CS4 = 5,
+    CS5 = 6,
+    CS6 = 7,
 }
 
-// TODO(Sachin): Handle the parsing of enum
-impl UPayloadFormat {}
+impl From<RustUPriority> for UPriority {
+    fn from(p: RustUPriority) -> Self {
+        match p {
+            RustUPriority::UPRIORITY_UNSPECIFIED => Self::UNSPECIFIED,
+            RustUPriority::UPRIORITY_CS0 => Self::CS0,
+            RustUPriority::UPRIORITY_CS1 => Self::CS1,
+            RustUPriority::UPRIORITY_CS2 => Self::CS2,
+            RustUPriority::UPRIORITY_CS3 => Self::CS3,
+            RustUPriority::UPRIORITY_CS4 => Self::CS4,
+            RustUPriority::UPRIORITY_CS5 => Self::CS5,
+            RustUPriority::UPRIORITY_CS6 => Self::CS6,
+        }
+    }
+}
+
+impl From<UPriority> for RustUPriority {
+    fn from(p: UPriority) -> Self {
+        match p {
+            UPriority::UNSPECIFIED => Self::UPRIORITY_UNSPECIFIED,
+            UPriority::CS0 => Self::UPRIORITY_CS0,
+            UPriority::CS1 => Self::UPRIORITY_CS1,
+            UPriority::CS2 => Self::UPRIORITY_CS2,
+            UPriority::CS3 => Self::UPRIORITY_CS3,
+            UPriority::CS4 => Self::UPRIORITY_CS4,
+            UPriority::CS5 => Self::UPRIORITY_CS5,
+            UPriority::CS6 => Self::UPRIORITY_CS6,
+        }
+    }
+}
+
+#[pyclass(from_py_object, eq, eq_int, name = "UPayloadFormat")]
+#[derive(Clone, Copy, PartialEq)]
+pub enum UPayloadFormat {
+    UNSPECIFIED = 0,
+    PROTOBUF_WRAPPED_IN_ANY = 1,
+    PROTOBUF = 2,
+    JSON = 3,
+    SOMEIP = 4,
+    SOMEIP_TLV = 5,
+    RAW = 6,
+    TEXT = 7,
+    SHM = 8,
+}
