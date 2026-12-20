@@ -19,7 +19,7 @@ import pytest
 
 from up_rust_py import StaticUriProvider
 from up_rust_py.communication import SimpleNotifier, UPayload
-from up_rust_py.local_transport import LocalTransport, UStatusError
+from up_rust_py.local_transport import LocalTransport
 
 
 class TestSimpleNotifier:

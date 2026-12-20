@@ -16,8 +16,7 @@ from collections.abc import Callable
 
 """Type stubs for Zenoh Transport"""
 
-from . import UUri
-from .communication import UMessage
+from . import UMessage, UUri
 
 class UPTransportZenoh:
     """Zenoh-based network transport for uProtocol.
@@ -54,7 +53,6 @@ class UPTransportZenoh:
         Example:
             >>> transport.send(message)
         """
-        ...
 
     def register_listener(
         self,
