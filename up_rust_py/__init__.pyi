@@ -12,8 +12,6 @@ terms of the Apache License Version 2.0 which is available at
 SPDX-License-Identifier: Apache-2.0
 """
 
-from typing import Optional
-
 class UStatusError(Exception):
     """
     Exception raised when a uProtocol operation fails with a UStatus.
@@ -25,29 +23,11 @@ class UStatusError(Exception):
 
     code: str
     message: str
-    ...
-
-class RegistrationError(Exception):
-    """
-    Exception raised when listener registration or unregistration fails.
-
-    Attributes:
-        kind: The registration error category.
-        message: Human-readable registration error message.
-        code: Optional symbolic UCode name when available.
-    """
-
-    kind: str
-    message: str
-    code: str
-    ...
 
 class UUri:
     """
     UUri Class
     """
-
-    ...
 
 class StaticUriProvider:
     """
@@ -72,7 +52,6 @@ class StaticUriProvider:
             >>> from up_rust_py import StaticUriProvider
             >>> provider = StaticUriProvider("my-vehicle", 0xa34b, 0x01)
         """
-        ...
 
     def get_resource_uri(self, resource_id: int) -> UUri:
         """
@@ -87,7 +66,6 @@ class StaticUriProvider:
         Example:
             >>> topic = provider.get_resource_uri(0xd100)
         """
-        ...
 
     def get_source_uri(self) -> UUri:
         """
@@ -99,50 +77,14 @@ class StaticUriProvider:
         Example:
             >>> source = provider.get_source_uri()
         """
-        ...
-
-class UMessage:
-    """
-    Represents a complete uProtocol message.
-
-    UMessage encapsulates both the payload and metadata for a uProtocol communication.
-    It is typically received by listener callbacks.
-    """
-
-    def extract_string(self) -> Optional[str]:
-        """
-        Extract string value from the message payload.
-
-        Returns:
-            The extracted string if successful, None if the message
-            doesn't contain a string value.
-
-        Example:
-            >>> text = message.extract_string()
-            >>> if text:
-            ...     print(f"Received: {text}")
-        """
-        ...
-
-    def get_payload(self) -> Optional[bytes]:
-        """Get the raw payload bytes
-
-        Returns:
-            bytes | None: The raw payload, or None if the message has no payload.
-        """
-
-    def get_attributes(self) -> Optional[UAttributes]:
-        """Get the attributes of UMessage"""
-        ...
 
 class UUID:
     """Represents UUID"""
     def get_msb(self) -> int:
         """return msb"""
-        ...
+
     def get_lsb(self) -> int:
         """return lsb"""
-        ...
 
 # TODO(Sachin): I think I should probably add function to reterive the enum
 class UMessageType:
@@ -159,25 +101,20 @@ class UPayloadFormat:
 
 class UAttributes:
     """Represents UAttributes"""
-    def get_id(self) -> Optional[UUID]:
+    def get_id(self) -> UUID | None:
         """returns the UUID"""
-        ...
 
-    def get_type_(self) -> Optional[UMessageType]:
+    def get_type_(self) -> UMessageType | None:
         """return type_"""
-        ...
 
-    def get_source(self) -> Optional[UUri]:
+    def get_source(self) -> UUri | None:
         """return source"""
-        ...
 
-    def get_sink(self) -> Optional[UUri]:
+    def get_sink(self) -> UUri | None:
         """return sink"""
-        ...
 
-    def get_priority(self) -> Optional[UPriority]:
+    def get_priority(self) -> UPriority | None:
         """return priority"""
-        ...
 
     def get_ttl(self) -> int:
         """return ttl"""
@@ -188,7 +125,7 @@ class UAttributes:
     def get_commstatus(self) -> UCode:
         """retun commstatus"""
 
-    def get_reqid(self) -> Optional[UUID]:
+    def get_reqid(self) -> UUID | None:
         """return reqid"""
 
     def get_token(self) -> str:
@@ -197,7 +134,7 @@ class UAttributes:
     def get_traceparent(self) -> str:
         """return traceparent"""
 
-    def get_payload_format(self) -> Optional[UPayloadFormat]:
+    def get_payload_format(self) -> UPayloadFormat | None:
         """return payload format"""
 
 __version__: str

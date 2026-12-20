@@ -12,11 +12,12 @@ terms of the Apache License Version 2.0 which is available at
 SPDX-License-Identifier: Apache-2.0
 """
 
+from collections.abc import Callable
+
 """Type stubs for Zenoh Transport"""
 
-from typing import Callable, Optional
-
-from . import UMessage, UUri
+from . import UUri
+from .communication import UMessage
 
 class UPTransportZenoh:
     """Zenoh-based network transport for uProtocol.
@@ -40,7 +41,6 @@ class UPTransportZenoh:
             >>> builder = UPTransportZenoh.builder("my-vehicle")
             >>> transport = builder.build()
         """
-        ...
 
     def send(self, message: UMessage) -> None:
         """Send a UMessage via Zenoh transport.
@@ -59,7 +59,7 @@ class UPTransportZenoh:
     def register_listener(
         self,
         source_filter: UUri,
-        sink_filter: Optional[UUri],
+        sink_filter: UUri | None,
         listener: Callable[[UMessage], None],
     ) -> None:
         """Register a listener for messages matching the source filter.
@@ -77,12 +77,11 @@ class UPTransportZenoh:
             ...     print(f"Received: {msg.extract_string()}")
             >>> transport.register_listener(source_uri, handle_message)
         """
-        ...
 
     def unregister_listener(
         self,
         source_filter: UUri,
-        sink_filter: Optional[UUri],
+        sink_filter: UUri | None,
         listener: Callable[[UMessage], None],
     ) -> None:
         """Unregister a listener for the given source filter.
@@ -102,7 +101,6 @@ class UPTransportZenoh:
         Example:
             >>> transport.unregister_listener(source_uri, handle_message)
         """
-        ...
 
 class UPTransportZenohBuilder:
     """Builder for configuring and creating UPTransportZenoh instances.
@@ -122,4 +120,3 @@ class UPTransportZenohBuilder:
         Example:
             >>> transport = UPTransportZenoh.builder("my-vehicle").build()
         """
-        ...

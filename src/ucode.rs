@@ -17,5 +17,5 @@ use up_rust::UCode as RustUCode;
 #[pyclass(from_py_object, name = "UClone")]
 #[derive(Clone)]
 pub struct UCode {
-    pub(crate) inner: RustUCode,
+    pub(crate) _inner: RustUCode,
 }

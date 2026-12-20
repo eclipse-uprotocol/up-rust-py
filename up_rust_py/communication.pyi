@@ -12,11 +12,57 @@ terms of the Apache License Version 2.0 which is available at
 SPDX-License-Identifier: Apache-2.0
 """
 
-from typing import Optional, Callable
-from . import StaticUriProvider, UUri, UMessage, RegistrationError
+from collections.abc import Callable
+
+from . import StaticUriProvider, UAttributes, UUri
 from .local_transport import LocalTransport
 from .zenoh_transport import UPTransportZenoh
 
+class UMessage:
+    """
+    Represents a complete uProtocol message.
+
+    UMessage encapsulates both the payload and metadata for a uProtocol communication.
+    It is typically received by listener callbacks.
+    """
+
+    def extract_string(self) -> str | None:
+        """
+        Extract string value from the message payload.
+
+        Returns:
+            The extracted string if successful, None if the message
+            doesn't contain a string value.
+
+        Example:
+            >>> text = message.extract_string()
+            >>> if text:
+            ...     print(f"Received: {text}")
+        """
+
+    def get_payload(self) -> bytes | None:
+        """Get the raw payload bytes
+
+        Returns:
+            bytes | None: The raw payload, or None if the message has no payload.
+        """
+
+    def get_attributes(self) -> UAttributes | None:
+        """Get the attributes of UMessage"""
+
+class RegistrationError(Exception):
+    """
+    Exception raised when listener registration or unregistration fails.
+
+    Attributes:
+        kind: The registration error category.
+        message: Human-readable registration error message.
+        code: Optional symbolic UCode name when available.
+    """
+
+    kind: str
+    message: str
+    code: str
 
 class UPayload:
     """
@@ -27,7 +73,7 @@ class UPayload:
     """
 
     @staticmethod
-    def from_string(value: str) -> 'UPayload':
+    def from_string(value: str) -> UPayload:
         """
         Create a UPayload from a string value.
 
@@ -44,10 +90,9 @@ class UPayload:
             >>> from up_rust_py.communication import UPayload
             >>> payload = UPayload.from_string("Hello, World!")
         """
-        ...
 
     @staticmethod
-    def from_bytes(data: list[int]) -> 'UPayload':
+    def from_bytes(data: list[int]) -> UPayload:
         """
         Create a UPayload from raw bytes.
 
@@ -61,7 +106,6 @@ class UPayload:
             >>> from up_rust_py.communication import UPayload
             >>> payload = UPayload.from_bytes([72, 101, 108, 108, 111])
         """
-        ...
 
 class SimplePublisher:
     """
@@ -71,7 +115,11 @@ class SimplePublisher:
     to specific resources in the uProtocol network.
     """
 
-    def __init__(self, transport: 'LocalTransport' | 'UPTransportZenoh', uri_provider: StaticUriProvider) -> None:
+    def __init__(
+        self,
+        transport: LocalTransport | UPTransportZenoh,
+        uri_provider: StaticUriProvider,
+    ) -> None:
         """
         Create a new SimplePublisher.
 
@@ -90,9 +138,8 @@ class SimplePublisher:
             >>> provider = StaticUriProvider("device", 0x1234, 0x01)
             >>> publisher = SimplePublisher(transport, provider)
         """
-        ...
 
-    def publish(self, resource_id: int, payload: Optional['UPayload']) -> None:
+    def publish(self, resource_id: int, payload: UPayload | None) -> None:
         """
         Publish a message to a specific resource.
 
@@ -110,7 +157,6 @@ class SimplePublisher:
             >>> # Or publish without payload:
             >>> publisher.publish(0xb4c1, None)
         """
-        ...
 
 class SimpleNotifier:
     """
@@ -119,7 +165,9 @@ class SimpleNotifier:
     SimpleNotifier provides an easy-to-use interface for sending notifications
     and listening for notifications from other entities in the uProtocol network.
     """
-    def __init__(self, transport: LocalTransport, uri_provider: StaticUriProvider) -> None:
+    def __init__(
+        self, transport: LocalTransport, uri_provider: StaticUriProvider
+    ) -> None:
         """
         Create a new SimpleNotifier.
 
@@ -138,9 +186,10 @@ class SimpleNotifier:
             >>> provider = StaticUriProvider("my-vehicle", 0xa34b, 0x01)
             >>> notifier = SimpleNotifier(transport, provider)
         """
-        ...
 
-    def start_listening(self, topic: UUri, callback: Callable[[UMessage], None]) -> None:
+    def start_listening(
+        self, topic: UUri, callback: Callable[[UMessage], None]
+    ) -> None:
         """
         Start listening for notifications on a specific topic.
 
@@ -161,7 +210,6 @@ class SimpleNotifier:
             >>> topic = uri_provider.get_resource_uri(0xd100)
             >>> notifier.start_listening(topic, notification_handler)
         """
-        ...
 
     def stop_listening(self, topic: UUri, callback: Callable[[UMessage], None]) -> None:
         """
@@ -177,9 +225,10 @@ class SimpleNotifier:
         Example:
             >>> notifier.stop_listening(topic, notification_handler)
         """
-        ...
 
-    def notify(self, resource_id: int, destination: UUri, payload: Optional[UPayload]) -> None:
+    def notify(
+        self, resource_id: int, destination: UUri, payload: UPayload | None
+    ) -> None:
         """
         Send a notification to a specific destination.
 
@@ -197,4 +246,3 @@ class SimpleNotifier:
             >>> destination = uri_provider.get_source_uri()
             >>> notifier.notify(0xd100, destination, payload)
         """
-        ...
