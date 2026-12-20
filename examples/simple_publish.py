@@ -12,8 +12,8 @@ terms of the Apache License Version 2.0 which is available at
 SPDX-License-Identifier: Apache-2.0
 """
 
-from up_rust_py import StaticUriProvider
-from up_rust_py.communication import SimplePublisher, UMessage, UPayload
+from up_rust_py import StaticUriProvider, UMessage
+from up_rust_py.communication import SimplePublisher, UPayload
 from up_rust_py.local_transport import LocalTransport
 
 ORIGIN_RESOURCE_ID = 0xB4C1
