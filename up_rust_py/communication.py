@@ -18,6 +18,5 @@ SimplePublisher = _communication.SimplePublisher
 SimpleNotifier = _communication.SimpleNotifier
 UPayload = _communication.UPayload
 RegistrationError = _communication.RegistrationError
-UMessage = _communication.UMessage
 
-__all__ = ['SimplePublisher', 'SimpleNotifier', 'UPayload', 'RegistrationError', 'UMessage']
+__all__ = ['SimplePublisher', 'SimpleNotifier', 'UPayload', 'RegistrationError']

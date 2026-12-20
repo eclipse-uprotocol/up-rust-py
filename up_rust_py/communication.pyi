@@ -14,41 +14,9 @@ SPDX-License-Identifier: Apache-2.0
 
 from collections.abc import Callable
 
-from . import StaticUriProvider, UAttributes, UUri
+from . import StaticUriProvider, UUri
 from .local_transport import LocalTransport
 from .zenoh_transport import UPTransportZenoh
-
-class UMessage:
-    """
-    Represents a complete uProtocol message.
-
-    UMessage encapsulates both the payload and metadata for a uProtocol communication.
-    It is typically received by listener callbacks.
-    """
-
-    def extract_string(self) -> str | None:
-        """
-        Extract string value from the message payload.
-
-        Returns:
-            The extracted string if successful, None if the message
-            doesn't contain a string value.
-
-        Example:
-            >>> text = message.extract_string()
-            >>> if text:
-            ...     print(f"Received: {text}")
-        """
-
-    def get_payload(self) -> bytes | None:
-        """Get the raw payload bytes
-
-        Returns:
-            bytes | None: The raw payload, or None if the message has no payload.
-        """
-
-    def get_attributes(self) -> UAttributes | None:
-        """Get the attributes of UMessage"""
 
 class RegistrationError(Exception):
     """
