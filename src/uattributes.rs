@@ -176,6 +176,7 @@ impl From<UPriority> for RustUPriority {
 
 #[pyclass(from_py_object, eq, eq_int, name = "UPayloadFormat")]
 #[derive(Clone, Copy, PartialEq)]
+#[allow(non_camel_case_types)]
 pub enum UPayloadFormat {
     UNSPECIFIED = 0,
     PROTOBUF_WRAPPED_IN_ANY = 1,

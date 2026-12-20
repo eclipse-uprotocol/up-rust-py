@@ -14,7 +14,7 @@
 use pyo3::prelude::*;
 use up_rust::UCode as RustUCode;
 
-#[pyclass(from_py_object, name = "UClone")]
+#[pyclass(from_py_object, name = "UCode")]
 #[derive(Clone)]
 pub struct UCode {
     pub(crate) _inner: RustUCode,
